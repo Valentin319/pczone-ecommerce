@@ -1,0 +1,109 @@
+/* ========== LOGIN & REGISTER СТИЛОВЕ (общи) ========== */
+body {
+    background-color: #1e1e1e;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    color: #f0f0f0;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    margin: 0;
+}
+
+form {
+    background-color: #2c2c2c;
+    padding: 30px;
+    border-radius: 12px;
+    box-shadow: 0 0 15px rgba(0, 0, 0, 0.5);
+    width: 350px;
+}
+
+h1 {
+    text-align: center;
+    color: #ffffff;
+}
+
+/* Полета */
+label {
+    display: block;
+    margin-top: 15px;
+    margin-bottom: 5px;
+    font-weight: bold;
+    color: #dddddd;
+}
+
+input[type="text"],
+input[type="password"],
+input[type="email"],
+input[type="submit"],
+button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    margin-bottom: 15px;
+    border: 1px solid #444;
+    border-radius: 8px;
+    background-color: #1f1f1f;
+    color: #fff;
+    box-sizing: border-box;
+    transition: border 0.3s ease;
+}
+
+input:focus,
+button:focus {
+    border-color: #66afe9;
+    outline: none;
+}
+
+/* Бутони */
+button,
+input[type="submit"] {
+    background-color: #4caf50;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover,
+input[type="submit"]:hover {
+    background-color: #45a049;
+}
+
+/* Бутон за регистрация */
+a button {
+    background-color: #2196F3;
+}
+
+a button:hover {
+    background-color: #1e88e5;
+}
+
+/* Съобщения */
+p {
+    color: red;
+    text-align: center;
+}
+
+/* Хелп текст за register (ако има) */
+ul {
+    margin: 0 0 10px 20px;
+    font-size: 0.85em;
+    color: #bbbbbb;
+    list-style: disc;
+}
+h1 {
+    text-align: center;
+    color: #ffffff;
+    margin-top: -60px; /* по избор, за да не избутва формата надолу */
+    margin-bottom: 20px;
+}
+.error {
+    color: red;
+    font-size: 0.9em;
+    margin-top: -10px;
+    margin-bottom: 10px;
+}
+.form-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}

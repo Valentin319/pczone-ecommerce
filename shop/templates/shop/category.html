@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Категория: {{ category.name }} | PCZone</title>
+    <link rel="stylesheet" href="{% static 'shop/category.css' %}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        .my-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 4px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .my-toast.visible {
+            opacity: 1;
+        }
+        .my-toast.error {
+            background: #f44336;
+        }
+
+        /* За да може hover ефектът върху .product-card да се вижда, когато минаваме с мишката върху <a> */
+        .product-card-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+        .product-card-link:hover .product-card {
+            border-color: #888; /* примерно лек border-color при hover */
+        }
+    </style>
+</head>
+<body>
+    {% include 'shop/navbar.html' %}
+
+    <main class="main-content">
+        <div class="category-header">
+            <h1 class="category-title">Категория: {{ category.name }}</h1>
+            <p class="category-description">Добре дошли в страницата за „{{ category.name }}"!</p>
+        </div>
+
+        <div class="content-wrapper">
+            <!-- ================================= -->
+            <!-- Филтри (в страничната лента) -->
+            <aside class="filters-sidebar">
+                <div class="filter-section">
+                    <h3 class="filter-title">Марка</h3>
+                    {% if filter_brands %}
+                        {% for brand in filter_brands %}
+                            <div class="filter-group">
+                                <label>
+                                    <input type="checkbox" data-brand="{{ brand|escape }}">
+                                    {{ brand }}
+                                </label>
+                            </div>
+                        {% endfor %}
+                    {% else %}
+                        <p class="no-filters">Няма налични марки.</p>
+                    {% endif %}
+                </div>
+
+                <div class="filter-section">
+                    <h3 class="filter-title">Цена (лв.)</h3>
+                    <div class="price-range">
+                        <div class="price-slider-container">
+                            <input type="range" class="price-slider" id="minPrice"
+                                min="{{ min_price }}" max="{{ max_price }}"
+                                value="{{ min_price }}" step="1">
+                            <div class="price-values">
+                                <span>Мин: <span id="minPriceValue">{{ min_price }}</span> лв.</span>
+                            </div>
+                        </div>
+                        <div class="price-slider-container">
+                            <input type="range" class="price-slider" id="maxPrice"
+                                min="{{ min_price }}" max="{{ max_price }}"
+                                value="{{ max_price }}" step="1">
+                            <div class="price-values">
+                                <span>Макс: <span id="maxPriceValue">{{ max_price }}</span> лв.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+            <!-- ================================= -->
+
+            <!-- ================================= -->
+            <!-- Секция „Продукти“ -->
+            <div class="products-container" id="productsContainer">
+                {% for product in products %}
+                    {# Поставяме data-brand и data-price директно върху <a> #}
+                    <a href="{% url 'product_detail' product.id %}"
+                        class="product-card-link"
+                        data-brand="{{ product.brand }}"
+                        data-price="{{ product.price }}">
+                            <div class="product-card">
+                                {% if product.image %}
+                                    <div class="product-image">
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                                    </div>
+                                {% else %}
+                                    <div class="product-image placeholder">
+                                        <span>Снимка на продукт</span>
+                                    </div>
+                                {% endif %}
+                                <div class="product-info">
+                                    <div class="product-brand">{{ product.brand }}</div>
+                                    <h3 class="product-name">{{ product.name }}</h3>
+                                    <div class="product-badges">
+                                        {% if product.cpu_socket %}
+                                            <span class="badge badge-socket">{{ product.cpu_socket }}</span>
+                                        {% endif %}
+                                        {% for mt in product.memory_types.all %}
+                                            <span class="badge badge-memory">{{ mt.name }}</span>
+                                        {% endfor %}
+                                        {% if product.chipset %}
+                                            <span class="badge badge-chipset">{{ product.chipset }}</span>
+                                        {% endif %}
+                                    </div>
+                                <div class="product-price">{{ product.price }} лв.</div>
+                                <div class="product-actions">
+                                    <button class="btn-primary js-add-to-cart"
+                                            data-product-id="{{ product.id }}">
+                                        Добави в количка
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </a>
+                {% empty %}
+                    <p class="no-products">Няма налични продукти в тази категория.</p>
+                {% endfor %}
+            </div>
+            <!-- ================================= -->
+        </div>
+    </main>
+
+    <!-- ================================= -->
+    <!-- Скрипт за филтриране (това е важно да го сложите ПОД секцията „Продукти“ ) -->
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 1) Избираме всички <a class="product-card-link"> (= grid items)
+        const allProductLinks = document.querySelectorAll('.product-card-link');
+
+        // 2) Контроли и данни за филтриране
+        const brandCheckboxes = document.querySelectorAll('input[type="checkbox"][data-brand]');
+        const minPriceSlider  = document.getElementById('minPrice');
+        const maxPriceSlider  = document.getElementById('maxPrice');
+        const minPriceValue   = document.getElementById('minPriceValue');
+        const maxPriceValue   = document.getElementById('maxPriceValue');
+
+        // Примерен мапинг за някои марки, ако искате синонимни именa и т.н.
+        const brandMappings = {
+            'be quiet!': ['be quiet', 'be quiet!'],
+            'be quiet': ['be quiet', 'be quiet!']
+        };
+
+        function normalizeBrand(brand) {
+            return brand.trim().toLowerCase();
+        }
+
+        // Връща true, ако продуктът с марка productBrand минава през някоя от избраните selectedBrands
+        function isBrandMatch(selectedBrands, productBrand) {
+            const npb = normalizeBrand(productBrand);
+            for (const brand of selectedBrands) {
+                const nb = normalizeBrand(brand);
+                if (nb === npb) {
+                    return true;
+                }
+                if (brandMappings[nb] && brandMappings[nb].includes(npb)) {
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function filterProducts() {
+            // 1) Събираме избраните марки в масив
+            const selectedBrands = [];
+            brandCheckboxes.forEach(cb => {
+                if (cb.checked) {
+                    selectedBrands.push(cb.getAttribute('data-brand'));
+                }
+            });
+
+            // 2) Вземаме min и max цени от слайдерите
+            const minPrice = parseFloat(minPriceSlider.value);
+            const maxPrice = parseFloat(maxPriceSlider.value);
+
+            // 3) За всеки продукт, проверяваме дали преминава и двата филтъра
+            allProductLinks.forEach(link => {
+                const productBrand = link.getAttribute('data-brand');
+                const productPrice = parseFloat(link.getAttribute('data-price'));
+
+                const passesBrand = (selectedBrands.length === 0) 
+                    || isBrandMatch(selectedBrands, productBrand);
+
+                const passesPrice = (!isNaN(productPrice) 
+                    && productPrice >= minPrice 
+                    && productPrice <= maxPrice);
+
+                // Ако не съвпада с някой филтър, скриваме самия <a>
+                if (passesBrand && passesPrice) {
+                    link.style.display = '';  // връщаме към първоначалното display (block)
+                } else {
+                    link.style.display = 'none'; // скриваме grid елемента
+                }
+            });
+        }
+
+        // 4) Слушатели за промяна на филтрите
+        brandCheckboxes.forEach(cb => {
+            cb.addEventListener('change', filterProducts);
+        });
+
+        minPriceSlider.addEventListener('input', function() {
+            minPriceValue.textContent = this.value;
+            if (parseInt(this.value) >= parseInt(maxPriceSlider.value)) {
+                maxPriceSlider.value = parseInt(this.value) + 10;
+                maxPriceValue.textContent = maxPriceSlider.value;
+            }
+            filterProducts();
+        });
+
+        maxPriceSlider.addEventListener('input', function() {
+            maxPriceValue.textContent = this.value;
+            if (parseInt(this.value) <= parseInt(minPriceSlider.value)) {
+                minPriceSlider.value = parseInt(this.value) - 10;
+                minPriceValue.textContent = minPriceSlider.value;
+            }
+            filterProducts();
+        });
+
+        // 5) Първоначално при зареждане
+        filterProducts();
+    });
+    </script>
+    <!-- ================================= -->
+
+    <!-- ================================= -->
+    <!-- Скрипт за „Добави в количка“ (не е променян) -->
+    <script>
+    document.addEventListener('DOMContentLoaded', async function() {
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+        document.querySelectorAll('.js-add-to-cart').forEach(btn => {
+            btn.addEventListener('click', async function(e) {
+                e.preventDefault();
+                const productId = this.dataset.productId;
+                const url = `{% url 'add_to_cart' 0 %}`.replace('/0/', `/${productId}/`);
+                try {
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const data = await resp.json();
+                    if (data.success) {
+                        const counter = document.getElementById('cart-count');
+                        if (counter) counter.textContent = data.cart_item_count;
+                        showToast('Продуктът беше добавен в количката!');
+                    } else {
+                        showToast(data.error || 'Грешка при добавяне', true);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('Неуспешно добавяне в количката.', true);
+                }
+            });
+        });
+
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.className = 'my-toast' + (isError ? ' error' : '');
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('visible');
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            }, 100);
+        }
+    });
+    </script>
+    <!-- ================================= -->
+</body>
+</html>

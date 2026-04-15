@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+  <meta charset="UTF-8">
+  <script src="https://js.stripe.com/v3/"></script>
+  <title>Плащане с карта</title>
+</head>
+<body>
+  <h1>Плащане с карта</h1>
+  <p>Сума (лева): <strong id="display-amount">{{ amount }}</strong></p>
+
+  <div id="card-element"></div>
+  <button id="pay-button">Плати</button>
+
+  <script>
+    const stripe = Stripe('{{ STRIPE_PUBLISHABLE_KEY }}');
+    const elements = stripe.elements();
+    const card = elements.create('card');
+    card.mount('#card-element');
+
+    document.getElementById('pay-button').addEventListener('click', async () => {
+      const amount = document.getElementById('display-amount').innerText;
+
+      // Създаваме PaymentIntent
+      const resp = await fetch("{% url 'stripe-create-intent' %}", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}" },
+        body: JSON.stringify({ amount: amount, currency: "bgn" })
+      });
+      const { clientSecret, error } = await resp.json();
+      if (error) return alert(error);
+
+      // Потвърждаваме плащането
+      const { paymentIntent, error: stripeError } = await stripe.confirmCardPayment(clientSecret, {
+        payment_method: { card }
+      });
+      if (stripeError) {
+        alert(stripeError.message);
+      } else if (paymentIntent.status === 'succeeded') {
+        window.location.href = "{% url 'stripe-success' %}?order_id={{ request.session.pending_order_id }}";      }
+    });
+  </script>
+</body>
+</html>

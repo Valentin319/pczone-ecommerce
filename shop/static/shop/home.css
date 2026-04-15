@@ -1,0 +1,225 @@
+/* RADIO бутони – скриваме ги */
+input[name="slider"] {
+    display: none;
+}
+
+/* Обновен контейнер за централизиране */
+.home-content {
+    display: flex;
+    justify-content: center; /* Централизираме съдържанието */
+    max-width: 1200px;
+    margin: 40px auto;
+    align-items: center;
+}
+
+/* Премахваме left-placeholder или го правим скрит */
+.left-placeholder {
+    display: none; /* Скриваме го за да централизираме слайдера */
+}
+
+/* Контейнер на слайдера - фиксирани размери за по-добър контрол */
+.slider {
+    width: 100%;
+    max-width: 1000px; /* Запазваме ширината */
+    height: 550px; /* Фиксирана височина за повече пространство */
+    margin: 50px auto;
+    position: relative;
+    overflow: hidden;
+    border-radius: 10px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+    background: #000;
+}
+
+/* Контейнер за слайдовете */
+.slides {
+    display: flex;
+    height: 100%;
+    transition: transform 0.5s ease-in-out;
+}
+
+/* Един слайд */
+.slide {
+    flex: 0 0 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background: #000;
+    overflow: hidden; /* Важно за правилното отрязване */
+}
+
+/* Изображение - върнато на cover за пълно покритие */
+.slide img {
+    width: 100%; /* Запълваме цялата ширина */
+    height: 100%; /* Запълваме цялата височина */
+    object-fit: cover; /* Връщаме cover за пълно покритие */
+    object-position: center; /* Центрираме изображението */
+    display: block;
+    border-radius: 0;
+}
+
+/* Навигационни точки */
+.navigation {
+    position: absolute;
+    bottom: 20px; /* Малко повече отстояние от дъното */
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 12px; /* Малко повече разстояние между точките */
+}
+
+.navigation label {
+    width: 14px; /* Малко по-големи точки */
+    height: 14px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.5); /* Полупрозрачен фон */
+    cursor: pointer;
+    transition: all 0.3s ease;
+    border: 2px solid rgba(255, 255, 255, 0.8);
+}
+
+.navigation label:hover {
+    background: rgba(255, 255, 255, 0.8);
+    transform: scale(1.1);
+}
+
+/* Активна точка */
+input#slide1:checked ~ .slider .navigation label[for="slide1"],
+input#slide2:checked ~ .slider .navigation label[for="slide2"],
+input#slide3:checked ~ .slider .navigation label[for="slide3"],
+input#slide4:checked ~ .slider .navigation label[for="slide4"] {
+    background: #fff;
+    border-color: #fff;
+    transform: scale(1.2);
+}
+
+/* Преместване на слайдовете */
+input#slide1:checked ~ .slider .slides {
+    transform: translateX(0%);
+}
+input#slide2:checked ~ .slider .slides {
+    transform: translateX(-100%);
+}
+input#slide3:checked ~ .slider .slides {
+    transform: translateX(-200%);
+}
+input#slide4:checked ~ .slider .slides {
+    transform: translateX(-300%);
+}
+
+/* Адаптивност за по-малки екрани */
+@media (max-width: 768px) {
+    .slider {
+        max-width: 95%;
+        height: 300px; /* Фиксирана височина за мобилни */
+        margin: 20px auto;
+    }
+    
+    .home-content {
+        margin: 20px auto;
+        padding: 0 10px;
+    }
+}
+
+/* === Recommended Products Carousel Styles === */
+.recommended-products-section {
+    background: #2a2a2a;
+    padding: 0;
+    position: relative;
+}
+
+.recommended-products-section .section-header {
+    background: linear-gradient(135deg, #ff6b35, #f7931e);
+    padding: 20px 0;
+    text-align: center;
+}
+.recommended-products-section .section-title {
+    font-size: 2rem;
+    font-weight: bold;
+    color: #fff;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+}
+
+.recommended-products-section .carousel-container {
+    position: relative;
+    overflow: hidden;
+    padding: 40px 0;
+}
+.recommended-products-section .products-carousel {
+    display: flex;
+    gap: 25px;
+    transition: transform 0.5s ease;
+    padding: 0 20px;
+}
+.recommended-products-section .product-card {
+    min-width: 220px;
+    background: #333;
+    border-radius: 8px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+}
+.recommended-products-section .carousel-nav {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(255,107,53,0.9);
+    color: #fff;
+    font-size: 1.5rem;
+    cursor: pointer;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.recommended-products-section .carousel-nav.prev { left: 0; }
+.recommended-products-section .carousel-nav.next { right: 0; }
+
+/* Стилове за бутона "Купи сега" */
+.action-btn {
+    display: inline-block;
+    padding: 8px 16px;
+    background: linear-gradient(135deg, #ff6b35, #f7931e);
+    color: white !important;
+    text-decoration: none;
+    border-radius: 4px;
+    font-weight: bold;
+    transition: all 0.3s ease;
+    border: none;
+    cursor: pointer;
+    text-align: center;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.action-btn:hover {
+    background: linear-gradient(135deg, #f7931e, #ff6b35);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+}
+
+.action-btn:active {
+    transform: translateY(0);
+    box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+/* Минималистични стилове за бутона */
+.action-btn {
+    display: block;
+    padding: 8px 0;
+    background: #ff6b35;
+    color: white !important;
+    text-decoration: none;
+    border-radius: 4px;
+    font-size: 0.9rem;
+    transition: background 0.2s ease;
+    text-align: center;
+    width: 100%;
+}
+
+.action-btn:hover {
+    background: #f7931e;
+}

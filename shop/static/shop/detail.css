@@ -1,0 +1,242 @@
+/* detail.css */
+
+/* Общи стилове */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background-color: #0a0a0f;
+    color: #ffffff;
+    min-height: 100vh;
+}
+
+a {
+    color: #60a5fa;
+    text-decoration: none;
+}
+
+a:hover {
+    text-decoration: underline;
+}
+
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 0 24px;
+}
+
+/* Заглавна част (header) */
+.header {
+    border-bottom: 1px solid #374151;
+    background-color: #1a1a2e;
+}
+
+.header-content {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 16px 0;
+}
+
+.back-button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: none;
+    border: none;
+    color: #9ca3af;
+    cursor: pointer;
+    font-size: 1rem;
+    transition: color 0.3s;
+}
+
+.back-button:hover {
+    color: #ffffff;
+}
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: #9ca3af;
+}
+
+.breadcrumb span:last-child {
+    color: #ffffff;
+}
+
+/* Основно съдържание */
+.details-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 48px;
+    padding: 32px 0;
+}
+
+@media (max-width: 1024px) {
+    .details-grid {
+        grid-template-columns: 1fr;
+        gap: 24px;
+    }
+}
+
+/* Секция с изображение */
+.image-section {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.product-image {
+    width: 100%;
+    max-width: 500px;
+    border-radius: 12px;
+    object-fit: contain;
+}
+
+.no-image {
+    width: 100%;
+    max-width: 500px;
+    height: 300px;
+    background: #2d2d3d;
+    border-radius: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    color: #7f7f87;
+    font-size: 1rem;
+}
+
+/* Секция с информация */
+.info-section {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.product-title {
+    font-size: 2rem;
+    font-weight: bold;
+}
+
+.product-description {
+    font-size: 1rem;
+    color: #d1d5db;
+    line-height: 1.5;
+}
+
+/* Цена */
+.price-block {
+    margin: 16px 0;
+}
+
+.price {
+    font-size: 2.5rem;
+    font-weight: bold;
+    color: #60a5fa;
+}
+
+/* Специални характеристики */
+.specs-card {
+    background-color: #1a1a2e;
+    border-radius: 12px;
+    padding: 24px;
+}
+
+.specs-title {
+    font-size: 1.125rem;
+    font-weight: 600;
+    margin-bottom: 16px;
+    color: #60a5fa;
+}
+
+.specs-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.spec-item {
+    display: flex;
+    gap: 8px;
+    font-size: 0.95rem;
+}
+
+.spec-label {
+    font-weight: 600;
+    color: #ffffff;
+}
+
+.spec-value {
+    color: #d1d5db;
+}
+
+/* Карточка за покупка */
+.purchase-card {
+    background-color: #1a1a2e;
+    border-radius: 12px;
+    padding: 24px;
+    margin-top: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.quantity-label {
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    color: #ffffff;
+}
+
+.quantity-control {
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid #6b7280;
+    border-radius: 4px;
+    overflow: hidden;
+    margin-bottom: 16px;
+}
+
+.quantity-btn {
+    background: none;
+    border: none;
+    color: #ffffff;
+    padding: 8px 12px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.quantity-btn:hover {
+    background-color: #374151;
+}
+
+#quantityInput {
+    width: 40px;
+    text-align: center;
+    background: none;
+    border: none;
+    color: #ffffff;
+    font-size: 1rem;
+    pointer-events: none;
+}
+
+.add-to-cart-btn {
+    background-color: #2563eb;
+    color: #ffffff;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 1rem;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.add-to-cart-btn:hover {
+    background-color: #1d4ed8;
+}

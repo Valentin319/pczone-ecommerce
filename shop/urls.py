@@ -1,0 +1,30 @@
+from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('register/', views.register, name='register'),
+    path('login/', views.login_view, name='login'), 
+    path('logout/', views.logout_view, name='logout'),
+    path('navbar/', views.navbar_view, name='navbar'),
+    path('', views.home_view, name='home'),
+    path('configurator/add/', views.add_configuration_to_cart, name='add_configuration_to_cart'),
+    # path('cart/add/<int:product_id>/', views.add_to_cart, name='add_to_cart'),
+    path('add-to-cart/<int:product_id>/', views.add_to_cart, name='add_to_cart'),
+    path('cart/',     views.cart_view,       name='cart_view'),
+    path('cart/remove/<int:item_id>/', views.remove_from_cart, name='remove_from_cart'),
+    path('products/<slug:slug>/', views.products_by_category, name='products_by_category'),
+    path('cart/update/<int:item_id>/', views.update_cart_item, name='update_cart_item'),
+    path('configurator/', views.configurator_view, name='configurator'),
+    path('search/', views.search_view, name='search'),
+    path('product-request/', views.product_request, name='product_request'),
+    path('product/<int:pk>/', views.product_detail_view, name='product_detail'),
+    path('stripe/pay/',                     views.stripe_pay_page,             name='stripe-pay'),
+    path('stripe/create-payment-session/', views.create_checkout_session, name='stripe-create-session'),
+    path('stripe/success/',                 views.stripe_success,              name='stripe-success'),
+    path('stripe/cancel/',                  views.stripe_cancel,               name='stripe-cancel'),
+    path('checkout/', views.checkout_view, name='checkout'),
+    path('checkout/submit/', views.create_order, name='checkout_submit'),
+    path('orders/', views.order_history, name='order_history'),
+    path('orders/<str:order_number>/', views.order_detail, name='order_detail'),
+    path('stripe/create-intent/', views.stripe_create_payment_intent, name='stripe-create-intent'),
+]

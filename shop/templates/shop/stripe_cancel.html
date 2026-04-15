@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Плащането беше отменено</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(135deg, #667eea, #764ba2); 
+            margin: 0; 
+            min-height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .container { 
+            max-width: 500px; 
+            width: 90%; 
+        }
+        .alert { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 15px; 
+            text-align: center; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            animation: fadeIn 0.5s ease-out; 
+        }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        h2 { 
+            color: #333; 
+            margin-bottom: 15px; 
+            font-size: 28px; 
+        }
+        p { 
+            color: #666; 
+            margin-bottom: 30px; 
+            font-size: 16px; 
+            line-height: 1.5; 
+        }
+        .btn { 
+            display: inline-block; 
+            padding: 12px 24px; 
+            margin: 5px; 
+            border-radius: 25px; 
+            text-decoration: none; 
+            font-weight: 500; 
+            transition: transform 0.2s, box-shadow 0.2s; 
+        }
+        .btn:hover { 
+            transform: translateY(-2px); 
+        }
+        .btn-primary { 
+            background: #007bff; 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(0,123,255,0.3); 
+        }
+        .btn-primary:hover { 
+            box-shadow: 0 6px 20px rgba(0,123,255,0.4); 
+        }
+        .btn-secondary { 
+            background: #6c757d; 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(108,117,125,0.3); 
+        }
+        .btn-secondary:hover { 
+            box-shadow: 0 6px 20px rgba(108,117,125,0.4); 
+        }
+        @media (max-width: 600px) { 
+            .btn { display: block; margin: 10px 0; } 
+            h2 { font-size: 24px; } 
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <div class="alert alert-warning" role="alert">
+            <h2><span style="color: #ffc107;">⚠</span> Плащането беше отменено</h2>
+            <p>За съжаление, плащането не беше завършено. Можеш да опиташ отново или да избереш друг метод на плащане.</p>
+            <div>
+                <a href="{% url 'checkout' %}" class="btn btn-primary">Опитай пак</a>
+                <a href="{% url 'cart_view' %}" class="btn btn-secondary">Върни се в количката</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

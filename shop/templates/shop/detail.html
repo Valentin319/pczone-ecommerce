@@ -1,0 +1,175 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Детайли на {{ product.name }}</title>
+    <link rel="stylesheet" href="{% static 'shop/detail.css' %}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        .my-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 4px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .my-toast.visible {
+            opacity: 1;
+        }
+        .my-toast.error {
+            background: #f44336;
+        }
+        .description-card {
+            background-color: #1a1a2e;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+        .description-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 16px;
+            color: #60a5fa;
+        }
+        .product-brand {
+            font-size: 1.2rem;
+            color: #9ca3af;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    {% include 'shop/navbar.html' %}
+
+    <div class="container">
+        <!-- Заглавна част със „Назад“ и breadcrumb -->
+        <div class="header">
+            <div class="header-content">
+                <button class="back-button" onclick="window.history.back()">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" width="20" height="20">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path>
+                    </svg>
+                    Назад
+                </button>
+                <div class="breadcrumb">
+                    <span><a href="{% url 'home' %}">Начало</a></span>
+                    <span>›</span>
+                    <span><a href="{% url 'products_by_category' product.category.slug %}">{{ product.category.name }}</a></span>
+                    <span>›</span>
+                    <span>{{ product.name }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Основно съдържание: две колони (снимка / информация) -->
+        <div class="details-grid">
+            <!-- Лява колона: Снимка -->
+            <div class="image-section">
+                {% if product.image %}
+                    <img class="product-image" src="{{ product.image.url }}" alt="{{ product.name }}">
+                {% else %}
+                    <div class="no-image">Няма снимка</div>
+                {% endif %}
+            </div>
+
+            <!-- Дясна колона: Информация -->
+            <div class="info-section">
+                <h1 class="product-title">{{ product.name }}</h1>
+                <div class="product-brand">{{ product.brand }}</div>
+
+                <!-- Описание на продукта -->
+                <div class="description-card">
+                    <h3 class="description-title">Описание</h3>
+                    <p class="product-description">{{ product.description }}</p>
+                </div>
+
+                <div class="price-block">
+                    <span class="price">{{ product.price }} лв.</span>
+                </div>
+
+                <!-- Добавяне в количка -->
+                <div class="purchase-card">
+                    <form id="addToCartForm" method="post" action="{% url 'add_to_cart' product.id %}">
+                        {% csrf_token %}
+                        <button type="submit" class="add-to-cart-btn">Добави в количката</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Скрипт за промяна на количеството и добавяне в количката -->
+    <script>
+        let quantity = 1;
+        const qtyInput = document.getElementById('quantityInput');
+
+        function increaseQuantity() {
+            quantity++;
+            qtyInput.value = quantity;
+        }
+        
+        function decreaseQuantity() {
+            if (quantity > 1) {
+                quantity--;
+                qtyInput.value = quantity;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async function() {
+            const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+            const form = document.getElementById('addToCartForm');
+
+            form.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: `quantity=${quantity}`
+                    });
+                    
+                    const data = await response.json();
+                    
+                    if (data.success) {
+                        const counter = document.getElementById('cart-count');
+                        if (counter) counter.textContent = data.cart_item_count;
+                        showToast('Продуктът беше добавен в количката!');
+                    } else {
+                        showToast(data.error || 'Грешка при добавяне', true);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('Неуспешно добавяне в количката.', true);
+                }
+            });
+
+            function showToast(message, isError = false) {
+                const toast = document.createElement('div');
+                toast.textContent = message;
+                toast.className = 'my-toast' + (isError ? ' error' : '');
+                document.body.appendChild(toast);
+                
+                setTimeout(() => {
+                    toast.classList.add('visible');
+                    setTimeout(() => {
+                        toast.remove();
+                    }, 3000);
+                }, 100);
+            }
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,983 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Компютърен Конфигуратор</title>
+    <link rel="stylesheet" href="{% static 'shop/configurator.css' %}">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        /* Оразмеряване на иконките */
+        .component-icon img {
+            width: 24px !important;
+            height: 24px !important;
+            max-width: 24px !important;
+            max-height: 24px !important;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+        .my-toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #4CAF50;
+            color: white;
+            padding: 15px 25px;
+            border-radius: 4px;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .my-toast.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .my-toast.error {
+            background-color: #f44336;
+        }
+        .build-button {
+            position: relative;
+            transition: all 0.3s ease;
+        }
+        .build-button.loading {
+            opacity: 0.7;
+            pointer-events: none;
+        }
+        .build-button .loader {
+            display: none;
+            margin-left: 8px;
+        }
+        .build-button.loading .btn-text {
+            opacity: 0.7;
+        }
+        .build-button.loading .loader {
+            display: inline-block;
+        }
+
+        /* ===========================
+           СТИЛИ ЗА СЕКЦИЯ 1: Carousel
+           =========================== */
+        .cases-carousel-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+        .cases-carousel {
+            display: flex;
+            flex-wrap: nowrap;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            gap: 15px;
+            padding: 10px 40px; /* отклонение на картите, за да не застъпват стрелките */
+        }
+        .cases-carousel::-webkit-scrollbar {
+            height: 6px;
+        }
+        .cases-carousel::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        .cases-carousel::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 3px;
+        }
+        .cases-carousel {
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.2) transparent;
+        }
+        .case-option {
+            flex: 0 0 200px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #333333;
+            border: 2px solid #444444;
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .case-option:hover {
+            border-color: #4a90e2;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(74, 144, 226, 0.2);
+        }
+        .case-option.selected {
+            border-color: #4a90e2;
+            background: rgba(74, 144, 226, 0.1);
+        }
+        .case-option.no-case {
+            border: 2px dashed #666;
+            background: #2a2a2a;
+        }
+        .case-option.no-case:hover {
+            border-color: #e74c3c;
+        }
+        .case-image {
+            width: 100%;
+            height: 120px;
+            background: #444;
+            border-radius: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+        .case-price {
+            font-weight: bold;
+            color: #4a90e2;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .arrow-btn {
+            position: absolute;
+            top: 50%;
+            transform: translateY(-50%);
+            background: rgba(0, 0, 0, 0.6);
+            color: #ffffff;
+            border: none;
+            border-radius: 50%;
+            width: 35px;
+            height: 35px;
+            font-size: 18px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            z-index: 10;
+        }
+        .arrow-btn:hover {
+            background: rgba(0, 0, 0, 0.8);
+        }
+        .left-arrow {
+            left: 5px;
+        }
+        .right-arrow {
+            right: 5px;
+        }
+        /* ===========================
+           КРАЙ НА СТИЛИ ЗА СЕКЦИЯ 1
+           =========================== */
+    </style>
+</head>
+<body>
+    {% include 'shop/navbar.html' %}
+
+    <div class="container">
+
+        <!-- ========================= -->
+        <!-- 1. Компютърна кутия      -->
+        <!-- ========================= -->
+        <div class="section">
+            <div class="section-title">1. Компютърна кутия</div>
+            
+            <!-- 1.1 Филтър по марка -->
+            <div class="filter-section" style="margin-bottom: 15px;">
+                <span class="filter-label">Филтриране по марка:</span>
+                <select class="filter-select" id="caseBrandFilter" onchange="applyCaseFilter()">
+                    <option value="Corsair" selected>Corsair</option>
+                    {% for brand in case_brands %}
+                        {% if brand != "Corsair" %}
+                            <option value="{{ brand }}">{{ brand }}</option>
+                        {% endif %}
+                    {% endfor %}
+                    <!-- Няма опция „Всички“ -->
+                </select>
+            </div>
+
+            <!-- 1.2 Carousel Wrapper -->
+            <div class="cases-carousel-wrapper">
+                <!-- Стрелка вляво -->
+                <button class="arrow-btn left-arrow" onclick="scrollCasesLeft()">
+                    &#9664;
+                </button>
+
+                <!-- Лентата с case-option -->
+                <div class="cases-carousel" id="casesCarousel">
+                    <div class="case-option no-case" onclick="selectCase(this)" data-id="0" data-price="0" data-brand="">
+                        <div class="case-image">❌</div>
+                        <div>Без кутия</div>
+                    </div>
+                    {% for case in cases %}
+                        <div class="case-option" onclick="selectCase(this)"
+                             data-id="{{ case.id }}"
+                             data-price="{{ case.price }}"
+                             data-brand="{{ case.brand }}">
+                            <div class="case-image">
+                                {% if case.image %}
+                                    <img src="{{ case.image.url }}" alt="{{ case.name }}" style="max-width: 100%; max-height: 100%;">
+                                {% else %}
+                                    🖥️
+                                {% endif %}
+                            </div>
+                            <div>{{ case.name }}</div>
+                            <div class="case-price">{{ case.price }} лв</div>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <!-- Стрелка вдясно -->
+                <button class="arrow-btn right-arrow" onclick="scrollCasesRight()">
+                    &#9654;
+                </button>
+            </div>
+        </div>
+
+        <!-- ========================= -->
+        <!-- 2. Главни Компоненти      -->
+        <!-- ========================= -->
+        <div class="section">
+            <div class="section-title">2. Главни Компоненти</div>
+            
+            <!-- 2.1 Процесор (CPU) -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/cpu-tower.png' %}" alt="CPU Icon" />
+                </div>
+                <div class="component-label">Процесор (CPU)</div>
+                <select class="component-select" id="cpuSelect"
+                        onchange="filterCompatibleComponents()">
+                    <option value="0" data-socket="" data-tdp="" data-ddr="">Изберете процесор</option>
+                    {% for cpu in cpus %}
+                        <option value="{{ cpu.id }}"
+                                data-price="{{ cpu.price }}"
+                                data-socket="{{ cpu.cpu_socket.name }}"
+                                data-tdp="{{ cpu.tdp|default_if_none:'' }}"
+                                data-ddr="{% for mt in cpu.memory_types.all %}{{ mt.name }}{% if not forloop.last %},{% endif %}{% endfor %}">
+                            {{ cpu.name }} – {{ cpu.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.2 Дънна платка -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/motherboard.png' %}" alt="Motherboard Icon" />
+                </div>
+                <div class="component-label">Дънна платка</div>
+                <select class="component-select" id="motherboardSelect"
+                        onchange="filterCompatibleComponents()">
+                    <option value="0" data-socket="" data-chipset="" data-ddr="" data-ram-slots="" data-max-ram="">Изберете дънна платка</option>
+                    {% for mb in motherboards %}
+                        <option value="{{ mb.id }}"
+                                data-price="{{ mb.price }}"
+                                data-socket="{{ mb.cpu_socket.name }}"
+                                data-chipset="{{ mb.chipset }}"
+                                data-ddr="{% for mt in mb.memory_types.all %}{{ mt.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                data-ram-slots="{{ mb.memory_slots|default_if_none:'' }}"
+                                data-max-ram="{{ mb.max_memory|default_if_none:'' }}">
+                            {{ mb.name }} – {{ mb.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.3 Охладител за процесор -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/cooler.png' %}" alt="Cooler Icon" />
+                </div>
+                <div class="component-label">Охладител за процесор</div>
+                <select class="component-select" id="coolerSelect"
+                        onchange="filterCompatibleComponents()">
+                    <option value="0" data-sockets="" data-max-tdp="">Изберете охладител</option>
+                    {% for cooler in coolers %}
+                        <option value="{{ cooler.id }}"
+                                data-price="{{ cooler.price }}"
+                                data-sockets="{% for sock in cooler.cooler_sockets.all %}{{ sock.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                data-max-tdp="{{ cooler.tdp|default_if_none:'' }}">
+                            {{ cooler.name }} – {{ cooler.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.4 Памет (RAM) – първи модул -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/memory.png' %}" alt="Memory Icon" />
+                </div>
+                <div class="component-label">Памет (RAM)</div>
+                <select class="component-select" id="ram1Select"
+                        onchange="filterCompatibleComponents()">
+                    <option value="0" data-memory-type="" data-capacity="" data-speed="">Изберете памет</option>
+                    {% for ram in rams %}
+                        <option value="{{ ram.id }}"
+                                data-price="{{ ram.price }}"
+                                data-memory-type="{% for mt in ram.memory_types.all %}{{ mt.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                data-capacity="{{ ram.memory_slots|default_if_none:'' }}"
+                                data-speed="{{ ram.max_memory|default_if_none:'' }}">
+                            {{ ram.name }} – {{ ram.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.5 Памет (RAM) – втори модул -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/memory.png' %}" alt="Memory Icon" />
+                </div>
+                <div class="component-label">2-ра памет (RAM)</div>
+                <select class="component-select" id="ram2Select"
+                        onchange="filterCompatibleComponents()">
+                    <option value="0" data-memory-type="" data-capacity="" data-speed="">Без втора памет</option>
+                    {% for ram in rams %}
+                        <option value="{{ ram.id }}"
+                                data-price="{{ ram.price }}"
+                                data-memory-type="{% for mt in ram.memory_types.all %}{{ mt.name }}{% if not forloop.last %},{% endif %}{% endfor %}"
+                                data-capacity="{{ ram.memory_slots|default_if_none:'' }}"
+                                data-speed="{{ ram.max_memory|default_if_none:'' }}">
+                            {{ ram.name }} – {{ ram.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.6 Видео карта (GPU) -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/graphics-card.png' %}" alt="GPU Icon" />
+                </div>
+                <div class="component-label">Видео карта (GPU)</div>
+                <select class="component-select" id="gpu1Select"
+                        onchange="updatePrice()">
+                    <option value="0">Изберете видео карта</option>
+                    {% for gpu in gpus %}
+                        <option value="{{ gpu.id }}"
+                                data-price="{{ gpu.price }}">
+                            {{ gpu.name }} – {{ gpu.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.7 Твърд диск или SSD -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/ssd-drive.png' %}" alt="SSD Icon" />
+                </div>
+                <div class="component-label">Твърд диск или SSD</div>
+                <select class="component-select" id="disk1Select"
+                        onchange="updatePrice()">
+                    <option value="0">Изберете диск</option>
+                    {% for disk in disks_ssd %}
+                        <option value="{{ disk.id }}"
+                                data-price="{{ disk.price }}">
+                            {{ disk.name }} – {{ disk.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.8 Захранване -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/power-supply.png' %}" alt="PSU Icon" />
+                </div>
+                <div class="component-label">Захранване</div>
+                <select class="component-select" id="psuSelect"
+                        onchange="updatePrice()">
+                    <option value="0">Изберете захранване</option>
+                    {% for psu in psus %}
+                        <option value="{{ psu.id }}"
+                                data-price="{{ psu.price }}">
+                            {{ psu.name }} – {{ psu.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 2.10 Информация за филтриране -->
+            <div id="filterInfo" class="filter-info" style="display: none;">
+                Филтрират се само съвместими компоненти
+            </div>
+        </div>
+
+        <!-- ========================= -->
+        <!-- 3. Периферия             -->
+        <!-- ========================= -->
+        <div class="section">
+            <div class="section-title">3. Периферия</div>
+            
+            <!-- 3.1 Монитор -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/monitor.png' %}" alt="Monitor Icon" />
+                </div>
+                <div class="component-label">Монитор</div>
+                <select class="component-select" id="monitorSelect"
+                        onchange="updatePrice()">
+                    <option value="0">Без монитор</option>
+                    {% for monitor in monitors %}
+                        <option value="{{ monitor.id }}"
+                                data-price="{{ monitor.price }}">
+                            {{ monitor.name }} – {{ monitor.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 3.2 Клавиатура -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/computer-keyboard.png' %}" alt="Keyboard Icon" />
+                </div>
+                <div class="component-label">Клавиатура</div>
+                <select class="component-select" id="keyboardSelect"
+                        onchange="updatePrice()">
+                    <option value="0">Без клавиатура</option>
+                    {% for kb in keyboards %}
+                        <option value="{{ kb.id }}"
+                                data-price="{{ kb.price }}">
+                            {{ kb.name }} – {{ kb.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 3.3 Мишка -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/mouse.png' %}" alt="Mouse Icon" />
+                </div>
+                <div class="component-label">Мишка</div>
+                <select class="component-select" id="mouseSelect"
+                        onchange="updatePrice()">
+                    <option value="0">Без мишка</option>
+                    {% for mouse in mice %}
+                        <option value="{{ mouse.id }}"
+                                data-price="{{ mouse.price }}">
+                            {{ mouse.name }} – {{ mouse.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 3.4 Слушалки -->
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/headphone.png' %}" alt="Headphone Icon" />
+                </div>
+                <div class="component-label">Слушалки</div>
+                <select class="component-select" id="headsetSelect"
+                        onchange="updatePrice()">
+                    <option value="0">Без слушалки</option>
+                    {% for hs in headsets %}
+                        <option value="{{ hs.id }}"
+                                data-price="{{ hs.price }}">
+                            {{ hs.name }} – {{ hs.price }} лв
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- ========================= -->
+        <!-- 4. Услуги                -->
+        <!-- ========================= -->
+        <div class="section">
+            <div class="section-title">4. Услуги</div>
+            
+            <div class="component-row">
+                <div class="component-icon">
+                    <img src="{% static 'images/computer-tower.png' %}" alt="Service Icon" />
+                </div>
+                <div class="component-label">
+                    <label style="display: flex; align-items: center; cursor: pointer;">
+                        <input type="checkbox" id="assemblyCheckbox2"
+                            onchange="updatePrice()"
+                            style="margin-right: 10px; transform: scale(1.2);">
+                        Професионално сглобяване и тестове (+100 лв)
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================= -->
+        <!-- 5. Обобщение на цената    -->
+        <!-- ========================= -->
+        <div class="price-summary">
+            <div>Обща цена на конфигурацията:</div>
+            <div class="total-price" id="totalPrice">0.00 лв</div>
+            <button class="build-button" id="addToCartBtn" onclick="buildConfiguration()">
+                <span class="btn-text">Добави в количката</span>
+                <span class="loader" style="display: none;">
+                    <i class="fas fa-spinner fa-spin"></i>
+                </span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ========================= -->
+    <!--   JavaScript функциите    -->
+    <!-- ========================= -->
+    <script>
+        // ==== 1) Carousel + Филтриране на кутии ====
+        let allCaseOptions = [];
+        let selectedCase = null;
+
+        document.addEventListener('DOMContentLoaded', function() {
+            // Събираме всички case-option в масив
+            allCaseOptions = Array.from(document.querySelectorAll('.cases-carousel .case-option'));
+
+            // Стартираме филтъра при зареждане (марката по подразбиране е selected в HTML)
+            applyCaseFilter();
+
+            // По подразбиране избираме „Без кутия“
+            const defaultCase = document.querySelector('.case-option.no-case');
+            if (defaultCase) selectCase(defaultCase);
+
+            // Инициализираме слушатели за останалите селекти и checkbox за цената
+            initComponentFilters();
+            updatePrice();
+            updateAssemblyAvailability(); // Добавено за проверка на сглобяването при зареждане
+        });
+
+        // Филтриране на кутии според избраната марка
+        function applyCaseFilter() {
+            const selectedBrand = document.getElementById('caseBrandFilter').value.trim().toLowerCase();
+
+            // Скриваме всички
+            allCaseOptions.forEach(el => el.style.display = 'none');
+
+            // Показваме само тези, които съвпадат или са „Без кутия“
+            const matching = allCaseOptions.filter(el => {
+                const brand = el.getAttribute('data-brand').trim().toLowerCase();
+                return (!brand && el.classList.contains('no-case')) ||
+                    (!selectedBrand) ||
+                    (brand === selectedBrand);
+            });
+            matching.forEach(el => el.style.display = 'flex');
+
+            // Нулираме scroll-а, за да виждаме отначало „Без кутия“ + първите карти
+            document.getElementById('casesCarousel').scrollLeft = 0;
+        }
+
+        // Скрол в ляво (ширина 200px + gap 15px = 215px)
+        function scrollCasesLeft() {
+            document.getElementById('casesCarousel')
+                    .scrollBy({ left: -215, behavior: 'smooth' });
+        }
+
+        // Скрол в дясно
+        function scrollCasesRight() {
+            document.getElementById('casesCarousel')
+                    .scrollBy({ left: +215, behavior: 'smooth' });
+        }
+
+        // Избор на конкретна кутия
+        function selectCase(el) {
+            document.querySelectorAll('.case-option').forEach(e => e.classList.remove('selected'));
+            el.classList.add('selected');
+            selectedCase = el;
+            updatePrice();
+            updateAssemblyAvailability(); // Добавено за проверка на сглобяването при избор на кутия
+        }
+
+        // Проверява дали са попълнени всички задължителни полета
+        function updateAssemblyAvailability() {
+            const assemblyCb = document.getElementById('assemblyCheckbox2');
+            const caseOk     = selectedCase && selectedCase.dataset.id !== '0';
+            const cpuOk      = document.getElementById('cpuSelect').value !== '0';
+            const mbOk       = document.getElementById('motherboardSelect').value !== '0';
+            const ramOk      = document.getElementById('ram1Select').value !== '0';
+            const gpuOk      = document.getElementById('gpu1Select').value !== '0';
+            const diskOk     = document.getElementById('disk1Select').value !== '0';
+            const psuOk      = document.getElementById('psuSelect').value !== '0';
+
+        if (caseOk && cpuOk && mbOk && ramOk && gpuOk && diskOk && psuOk) {
+            assemblyCb.disabled = false;
+        } else {
+            // Ако преди е било чекнато — махаме отметката
+            assemblyCb.checked = false;
+            assemblyCb.disabled = true;
+    }
+}
+
+        // ==== 2) Инициализация на слушатели за секция „Главни компоненти“ ====
+        function initComponentFilters() {
+    document.getElementById('cpuSelect')?.addEventListener('change', function() {
+        filterCompatibleComponents();
+        updateAssemblyAvailability();
+    });
+    document.getElementById('motherboardSelect')?.addEventListener('change', function() {
+        filterCompatibleComponents();
+        updateAssemblyAvailability();
+    });
+    document.getElementById('ram1Select')?.addEventListener('change', function() {
+        filterCompatibleComponents();
+        updateAssemblyAvailability();
+    });
+
+    // Добавяме слушатели за новите компоненти
+    ['gpu1Select', 'disk1Select', 'psuSelect'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', function() {
+            updatePrice();
+            updateAssemblyAvailability();  // Добавяме проверката и за тези компоненти
+        });
+    });
+
+    ['monitorSelect', 'keyboardSelect', 'mouseSelect', 'headsetSelect'].forEach(id => {
+        document.getElementById(id)?.addEventListener('change', updatePrice);
+    });
+
+    document.getElementById('assemblyCheckbox2')?.addEventListener('change', updatePrice);
+}
+
+        // ==== 3) Функции за съвместимост на главни компоненти ====
+        function filterCompatibleComponents() {
+            const cpuSelect = document.getElementById('cpuSelect');
+            const motherboardSelect = document.getElementById('motherboardSelect');
+            const ram1Select = document.getElementById('ram1Select');
+
+            const selectedCpu = cpuSelect.options[cpuSelect.selectedIndex];
+            const selectedMB = motherboardSelect.options[motherboardSelect.selectedIndex];
+            const selectedRam1 = ram1Select.options[ram1Select.selectedIndex];
+
+            const cpuSocket = selectedCpu?.getAttribute('data-socket') || '';
+            const cpuTdp = parseInt(selectedCpu?.getAttribute('data-tdp')) || 0;
+            const cpuDdr = selectedCpu?.getAttribute('data-ddr') || '';
+            const mbDdr = selectedMB?.getAttribute('data-ddr') || '';
+            const ramType = selectedRam1?.getAttribute('data-memory-type') || '';
+
+            // Филтрираме дънните платки (ако cpuSocket == "", показва всички)
+            filterMotherboards(cpuSocket);
+
+            // Филтрираме охладителите (ако няма CPU, показва всички)
+            filterCoolers(cpuSocket, cpuTdp);
+
+            // Определяме съвместими DDR типове
+            let supportedDdrTypes = [];
+            if (cpuDdr && mbDdr) {
+                supportedDdrTypes = cpuDdr.split(',').filter(type => mbDdr.split(',').includes(type));
+            } else if (cpuDdr) {
+                supportedDdrTypes = cpuDdr.split(',');
+            } else if (mbDdr) {
+                supportedDdrTypes = mbDdr.split(',');
+            }
+
+            // Филтрираме RAM
+            filterRam('ram1Select', supportedDdrTypes);
+            filterRam('ram2Select', supportedDdrTypes);
+
+            // Обновяваме текста с информация за филтрите
+            updateFilterInfo(cpuSocket, supportedDdrTypes);
+
+            // Обновяваме цената
+            updatePrice();
+            updateAssemblyAvailability(); // Добавено за проверка на сглобяването след филтриране
+        }
+
+        // 1) Филтриране на CPU спрямо останалите селекции
+function filterCpus() {
+    const mbSelect    = document.getElementById('motherboardSelect');
+    const coolerSelect= document.getElementById('coolerSelect');
+    const ram1Select  = document.getElementById('ram1Select');
+    const ram2Select  = document.getElementById('ram2Select');
+
+    const selectedMB    = mbSelect.options[mbSelect.selectedIndex];
+    const mbSocket      = selectedMB.getAttribute('data-socket') || '';
+    const mbDdrTypes    = (selectedMB.getAttribute('data-ddr') || '').split(',').filter(x=>x);
+
+    const selectedCooler= coolerSelect.options[coolerSelect.selectedIndex];
+    const coolerSockets = (selectedCooler.getAttribute('data-sockets') || '').split(',').filter(x=>x);
+    const coolerTdpCap  = parseInt(selectedCooler.getAttribute('data-max-tdp')) || 0;
+
+    const selectedRam1  = ram1Select.options[ram1Select.selectedIndex];
+    const selectedRam2  = ram2Select.options[ram2Select.selectedIndex];
+    const ramTypes = [];
+    if (selectedRam1.value !== '0') ramTypes.push(...(selectedRam1.getAttribute('data-memory-type')||'').split(','));
+    if (selectedRam2.value !== '0') ramTypes.push(...(selectedRam2.getAttribute('data-memory-type')||'').split(','));
+    
+    const cpuSelect = document.getElementById('cpuSelect');
+    for (let i = 0; i < cpuSelect.options.length; i++) {
+        const opt = cpuSelect.options[i];
+        if (opt.value === '0') { opt.style.display = ''; continue; }
+
+        const sock = opt.getAttribute('data-socket') || '';
+        const tdp  = parseInt(opt.getAttribute('data-tdp')) || 0;
+        const ddrs = (opt.getAttribute('data-ddr') || '').split(',').filter(x=>x);
+
+        let ok = true;
+        // съвпадение на сокет с MB
+        if (mbSocket && sock !== mbSocket) ok = false;
+        // TDP <= капацитет на охладителя
+        if (coolerTdpCap > 0 && tdp > coolerTdpCap) ok = false;
+        // сокет в списъка на охладителя (ако има selected cooler)
+        if (coolerSockets.length && !coolerSockets.includes(sock)) ok = false;
+        // някой от RAM типовете трябва да е в CPU DDR
+        if (ramTypes.length && !ramTypes.some(r=>ddrs.includes(r))) ok = false;
+
+        opt.style.display = ok ? '' : 'none';
+        if (!ok && opt.selected) cpuSelect.selectedIndex = 0;
+    }
+}
+
+// 2) Включваме filterCpus() в основния филтър
+function filterCompatibleComponents() {
+    const cpuSelect = document.getElementById('cpuSelect');
+    const selectedCpu = cpuSelect.options[cpuSelect.selectedIndex];
+    const cpuSocket = selectedCpu.getAttribute('data-socket') || '';
+    const cpuTdp    = parseInt(selectedCpu.getAttribute('data-tdp')) || 0;
+    const cpuDdr    = selectedCpu.getAttribute('data-ddr') || '';
+
+    // Съществуващите филтри
+    filterMotherboards(cpuSocket);
+    filterCoolers(cpuSocket, cpuTdp);
+
+    // Intersection DDR за RAM
+    let supportedDdrTypes = [];
+    const selectedMB = document.getElementById('motherboardSelect').options[document.getElementById('motherboardSelect').selectedIndex];
+    const mbDdr = selectedMB.getAttribute('data-ddr') || '';
+
+    if (cpuDdr && mbDdr) {
+        supportedDdrTypes = cpuDdr.split(',').filter(type => mbDdr.split(',').includes(type));
+    } else if (cpuDdr) {
+        supportedDdrTypes = cpuDdr.split(',');
+    } else if (mbDdr) {
+        supportedDdrTypes = mbDdr.split(',');
+    }
+
+    filterRam('ram1Select', supportedDdrTypes);
+    filterRam('ram2Select', supportedDdrTypes);
+
+    // *** НОВО: обратно филтрираме CPU ***
+    filterCpus();
+
+    updateFilterInfo(cpuSocket, supportedDdrTypes);
+    updatePrice();
+    updateAssemblyAvailability();
+}
+
+// 3) Добавяме слушатели за всеки select, за да сработва двустранно
+function initComponentFilters() {
+    ['cpuSelect','motherboardSelect','coolerSelect','ram1Select','ram2Select']
+    .forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => {
+            filterCompatibleComponents();
+            updateAssemblyAvailability();
+        });
+    });
+
+    // останалите за ъпдейт на цената
+    ['gpu1Select','disk1Select','psuSelect','monitorSelect','keyboardSelect','mouseSelect','headsetSelect']
+    .forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', () => {
+            updatePrice();
+            updateAssemblyAvailability();
+        });
+    });
+
+    document.getElementById('assemblyCheckbox2')?.addEventListener('change', updatePrice);
+}
+
+
+        function filterMotherboards(cpuSocket) {
+            const mbSelect = document.getElementById('motherboardSelect');
+            for (let i = 0; i < mbSelect.options.length; i++) {
+                const opt = mbSelect.options[i];
+                if (opt.value === '0') {
+                    opt.style.display = '';
+                    continue;
+                }
+                if (!cpuSocket) {
+                    opt.style.display = '';
+                    continue;
+                }
+                const mbSock = opt.getAttribute('data-socket') || '';
+                if (mbSock === cpuSocket) {
+                    opt.style.display = '';
+                } else {
+                    opt.style.display = 'none';
+                    if (opt.selected) {
+                        mbSelect.selectedIndex = 0;
+                    }
+                }
+            }
+        }
+
+        function filterCoolers(cpuSocket, cpuTdp) {
+            const coolerSelect = document.getElementById('coolerSelect');
+            for (let i = 0; i < coolerSelect.options.length; i++) {
+                const opt = coolerSelect.options[i];
+                if (opt.value === '0') {
+                    opt.style.display = '';
+                    continue;
+                }
+                if (!cpuSocket && cpuTdp <= 0) {
+                    opt.style.display = '';
+                    continue;
+                }
+                const coolerSockets = (opt.getAttribute('data-sockets') || '').split(',');
+                const coolerMaxTdp = parseInt(opt.getAttribute('data-max-tdp')) || 0;
+                const socketMatch = cpuSocket ? coolerSockets.includes(cpuSocket) : true;
+                const tdpMatch = cpuTdp > 0 ? (coolerMaxTdp >= cpuTdp) : true;
+                if (socketMatch && tdpMatch) {
+                    opt.style.display = '';
+                } else {
+                    opt.style.display = 'none';
+                    if (opt.selected) {
+                        coolerSelect.selectedIndex = 0;
+                    }
+                }
+            }
+        }
+
+        function filterRam(selectId, supportedDdrTypes) {
+            const ramSelect = document.getElementById(selectId);
+            for (let i = 0; i < ramSelect.options.length; i++) {
+                const opt = ramSelect.options[i];
+                if (opt.value === '0') {
+                    opt.style.display = '';
+                    continue;
+                }
+                if (supportedDdrTypes.length === 0) {
+                    opt.style.display = '';
+                    continue;
+                }
+                const ramType = opt.getAttribute('data-memory-type') || '';
+                if (supportedDdrTypes.includes(ramType)) {
+                    opt.style.display = '';
+                } else {
+                    opt.style.display = 'none';
+                    if (opt.selected) {
+                        ramSelect.selectedIndex = 0;
+                    }
+                }
+            }
+        }
+
+        function updateFilterInfo(cpuSocket, supportedDdrTypes) {
+            const filterInfo = document.getElementById('filterInfo');
+            if (!cpuSocket && supportedDdrTypes.length === 0) {
+                filterInfo.style.display = 'none';
+                return;
+            }
+            const infoParts = [];
+            if (cpuSocket) infoParts.push(`сокет ${cpuSocket}`);
+            if (supportedDdrTypes.length > 0) infoParts.push(`${supportedDdrTypes.join('/')} памет`);
+            filterInfo.textContent = `Филтрират се компоненти за: ${infoParts.join(', ')}`;
+            filterInfo.style.display = 'block';
+        }
+
+        // ==== 4) Функции за изчисляване и показване на цената ====
+        function updatePrice() {
+            let total = 0;
+            [
+                'cpuSelect', 'motherboardSelect', 'coolerSelect',
+                'ram1Select', 'ram2Select',
+                'gpu1Select', 'disk1Select', 'psuSelect',
+                'monitorSelect', 'keyboardSelect', 'mouseSelect', 'headsetSelect'
+            ].forEach(id => {
+                const sel = document.getElementById(id);
+                if (sel) {
+                    const price = parseFloat(sel.options[sel.selectedIndex]?.getAttribute('data-price')) || 0;
+                    total += price;
+                }
+            });
+            if (selectedCase) {
+                total += parseFloat(selectedCase.getAttribute('data-price')) || 0;
+            }
+            if (document.getElementById('assemblyCheckbox2')?.checked) {
+                total += 100;
+            }
+            document.getElementById('totalPrice').textContent = total.toFixed(2) + ' лв';
+        }
+
+        function validateConfiguration() {
+            const required = {
+                'cpuSelect': 'Моля, изберете процесор',
+                'motherboardSelect': 'Моля, изберете дънна платка',
+                'ram1Select': 'Моля, изберете RAM памет'
+            };
+            let isValid = true;
+            for (const [id, errorMsg] of Object.entries(required)) {
+                const select = document.getElementById(id);
+                if (!select || select.value === '0') {
+                    showToast(errorMsg, true);
+                    isValid = false;
+                }
+            }
+            return isValid;
+        }
+
+        async function addConfigurationToCart() {
+            if (!validateConfiguration()) return;
+
+            const btn = document.getElementById('addToCartBtn');
+            btn.classList.add('loading');
+            btn.querySelector('.btn-text').textContent = 'Добавяне...';
+            btn.querySelector('.loader').style.display = 'inline-block';
+
+            const config = {
+                case_id: selectedCase?.dataset?.id || null,
+                cpu_id: document.getElementById('cpuSelect').value,
+                motherboard_id: document.getElementById('motherboardSelect').value,
+                cooler_id: document.getElementById('coolerSelect').value,
+                ram1_id: document.getElementById('ram1Select').value,
+                ram2_id: document.getElementById('ram2Select').value,
+                gpu_id: document.getElementById('gpu1Select').value,
+                disk_id: document.getElementById('disk1Select').value,
+                psu_id: document.getElementById('psuSelect').value,
+                monitor_id: document.getElementById('monitorSelect').value,
+                keyboard_id: document.getElementById('keyboardSelect').value,
+                mouse_id: document.getElementById('mouseSelect').value,
+                headset_id: document.getElementById('headsetSelect').value,
+                assembly_required: document.getElementById('assemblyCheckbox2').checked
+            };
+
+            try {
+                const response = await fetch('{% url "add_configuration_to_cart" %}', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRFToken': document.querySelector('meta[name="csrf-token"]').content,
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    body: JSON.stringify(config)
+                });
+                const data = await response.json();
+                if (data.success) {
+                    const counter = document.getElementById('cart-count');
+                    if (counter) counter.textContent = data.cart_item_count;
+                    const cartTotal = document.getElementById('cart-total');
+                    if (cartTotal) cartTotal.textContent = data.total_price.toFixed(2) + ' лв';
+                    showToast('Конфигурацията беше добавена в количката!');
+                } else {
+                    showToast(data.error || 'Грешка при добавяне на конфигурацията', true);
+                }
+            } catch (error) {
+                console.error('Грешка:', error);
+                showToast('Възникна грешка при изпращането на заявката', true);
+            } finally {
+                btn.classList.remove('loading');
+                btn.querySelector('.btn-text').textContent = 'Добави в количката';
+                btn.querySelector('.loader').style.display = 'none';
+            }
+        }
+
+        function buildConfiguration() {
+            addConfigurationToCart().catch(console.error);
+        }
+
+        // ==== 5) Toast съобщения ====
+        function showToast(message, isError = false) {
+            document.querySelectorAll('.my-toast').forEach(t => t.remove());
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.className = `my-toast ${isError ? 'error' : ''}`;
+            document.body.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add('visible');
+                setTimeout(() => toast.remove(), 3000);
+            }, 100);
+        }
+    </script>
+</body>
+</html>

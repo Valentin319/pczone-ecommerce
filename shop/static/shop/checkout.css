@@ -1,0 +1,165 @@
+/* Основни reset правила */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+/* Фон и логика на body */
+body {
+    font-family: 'Segoe UI', Tahoma, Verdana, sans-serif;
+    background-color: #1e1e1e;
+    color: #e0e0e0;
+}
+
+/* Центриране на checkout контейнера */
+.checkout-page {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 80px 20px 40px; /* повече отгоре за navbar */
+    min-height: calc(100vh - 80px);
+}
+
+/* Картонът */
+.checkout-container {
+    background: #2d2d2d;
+    border-radius: 12px;
+    max-width: 500px;
+    width: 100%;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+    overflow: hidden;
+}
+
+/* Заглавие */
+.checkout-title {
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+    color: #fff;
+    text-align: center;
+    padding: 24px;
+    font-size: 1.8rem;
+    font-weight: 600;
+}
+
+/* Формата */
+.checkout-form {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* Редове */
+.form-row {
+    display: flex;
+    gap: 16px;
+}
+
+/* Специален клас за адрес ред */
+.form-row.address {
+    flex-wrap: wrap;
+}
+
+/* Група */
+.form-group {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+/* Малки полета */
+.form-group.small {
+    flex: 0 0 120px;
+}
+
+/* Етикети */
+.form-label {
+    margin-bottom: 6px;
+    color: #b0b0b0;
+    font-weight: 500;
+}
+
+/* Звездичка за задължителни */
+.required {
+    color: #e74c3c;
+}
+
+/* Полета */
+.form-input {
+    padding: 10px 14px;
+    border: 2px solid #555;
+    border-radius: 6px;
+    background: #3a3a3a;
+    color: #e0e0e0;
+    transition: border-color 0.2s, background 0.2s;
+}
+
+/* Фокус */
+.form-input:focus {
+    outline: none;
+    border-color: #4a90e2;
+    background: #404040;
+}
+
+/* Секция плащане */
+.payment-section {
+    display: flex;
+    gap: 12px;
+    margin-top: 10px;
+}
+
+/* Бутони */
+.payment-btn {
+    flex: 1;
+    padding: 12px;
+    border: 2px solid #555;
+    border-radius: 6px;
+    background: #3a3a3a;
+    color: #e0e0e0;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.payment-btn:hover {
+    border-color: #4a90e2;
+}
+
+.payment-btn.selected {
+    border-color: #4a90e2;
+    background: rgba(74,144,226,0.1);
+}
+
+/* Скрито поле */
+#paymentMethod {
+    display: none;
+}
+
+/* Финализиращ бутон */
+.submit-section {
+    margin-top: 20px;
+}
+
+.checkout-button {
+    width: 100%;
+    padding: 14px;
+    background: linear-gradient(135deg, #4a90e2 0%, #357abd 100%);
+    color: white;
+    border: none;
+    border-radius: 6px;
+    font-size: 1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.checkout-button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(74,144,226,0.3);
+}
+
+@media (max-width: 600px) {
+    .form-row {
+        flex-direction: column;
+    }
+}

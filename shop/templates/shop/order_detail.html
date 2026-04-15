@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Поръчка {{ order.order_number }}</title>
+  <link rel="stylesheet" href="{% static 'shop/order_detail.css' %}">
+</head>
+<body>
+  {% include 'shop/navbar.html' %}
+
+  <main class="container">
+    <h1>Поръчка {{ order.order_number }}</h1>
+
+    <section class="order-meta">
+      <p><strong>Дата:</strong> {{ order.created_at|date:"d.m.Y H:i" }}</p>
+      <p><strong>Статус:</strong> {{ order.get_status_display }}</p>
+      <p><strong>Общо:</strong> {{ order.total_amount|floatformat:2 }} лв.</p>
+    </section>
+
+    <section class="order-items">
+      <h2>Артикули в поръчката</h2>
+      <table class="items-table">
+        <thead>
+          <tr>
+            <th>Продукт</th>
+            <th>Количество</th>
+            <th>Ед. цена (лв.)</th>
+            <th>Сума (лв.)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in order.items.all %}
+            <tr>
+            <td>
+            {% if item.product %}
+                {{ item.product.name }}
+            {% else %}
+                {{ item.product_name }}
+            {% endif %}
+            </td>              
+            <td>{{ item.quantity }}</td>
+            <td>{{ item.unit_price|floatformat:2 }}</td>
+            <td>{{ item.total_price|floatformat:2 }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="shipping-details">
+      <h2>Данни за доставка</h2>
+      <p>
+        {{ order.shipping_name }}<br>
+        {{ order.shipping_address }}<br>
+        {{ order.shipping_city }} {{ order.shipping_postal_code }}<br>
+        {{ order.shipping_country }}
+      </p>
+    </section>
+
+    <p><a href="{% url 'order_history' %}">← Назад към Моите поръчки</a></p>
+  </main>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="bg">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Поръчката е приета</title>
+    <style>
+        body { 
+            font-family: Arial, sans-serif; 
+            background: linear-gradient(135deg, #667eea, #764ba2); 
+            margin: 0; 
+            min-height: 100vh; 
+            display: flex; 
+            align-items: center; 
+            justify-content: center; 
+        }
+        .container { 
+            max-width: 600px; 
+            width: 90%; 
+        }
+        .alert { 
+            background: white; 
+            padding: 40px; 
+            border-radius: 15px; 
+            text-align: center; 
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); 
+            animation: fadeIn 0.5s ease-out; 
+        }
+        @keyframes fadeIn { 
+            from { opacity: 0; transform: translateY(20px); } 
+            to { opacity: 1; transform: translateY(0); } 
+        }
+        h1 { 
+            color: #333; 
+            margin-bottom: 20px; 
+            font-size: 28px; 
+        }
+        .order-details { 
+            background: #f8f9fa; 
+            padding: 20px; 
+            border-radius: 10px; 
+            margin: 20px 0; 
+            text-align: left; 
+        }
+        .order-details p { 
+            color: #333; 
+            margin: 10px 0; 
+            font-size: 16px; 
+        }
+        .order-details strong { 
+            color: #495057; 
+        }
+        .btn { 
+            display: inline-block; 
+            padding: 12px 24px; 
+            margin: 5px; 
+            border-radius: 25px; 
+            text-decoration: none; 
+            font-weight: 500; 
+            transition: transform 0.2s, box-shadow 0.2s; 
+        }
+        .btn:hover { 
+            transform: translateY(-2px); 
+        }
+        .btn-primary { 
+            background: #007bff; 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(0,123,255,0.3); 
+        }
+        .btn-primary:hover { 
+            box-shadow: 0 6px 20px rgba(0,123,255,0.4); 
+        }
+        .btn-secondary { 
+            background: #6c757d; 
+            color: white; 
+            box-shadow: 0 4px 15px rgba(108,117,125,0.3); 
+        }
+        .btn-secondary:hover { 
+            box-shadow: 0 6px 20px rgba(108,117,125,0.4); 
+        }
+        @media (max-width: 600px) { 
+            .btn { display: block; margin: 10px 0; } 
+            h1 { font-size: 24px; } 
+            .order-details { text-align: center; }
+        }
+    </style>
+</head>
+<body>
+    <main class="container">
+        <div class="alert alert-info" role="alert">
+            <h1><span style="color: #17a2b8;">ℹ</span> Поръчката е приета!</h1>
+            
+            <div class="order-details">
+                <p><strong>Номер на поръчка:</strong> {{ order.order_number }}</p>
+                <p><strong>Обща сума:</strong> {{ order.total_amount }} {{ order.currency }}</p>
+                <p><strong>Имейл:</strong> {{ order.email }}</p>
+                <p><strong>Телефон:</strong> {{ order.phone }}</p>
+            </div>
+            
+            <div>
+                <a href="{% url 'home' %}" class="btn btn-primary">Начало</a>
+                <a href="{% url 'order_history' %}" class="btn btn-secondary">Моята история на поръчки</a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

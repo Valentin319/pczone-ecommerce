@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Финализиране на поръчката</title>
+    <link rel="stylesheet" href="{% static 'shop/checkout.css' %}">
+</head>
+
+<body>
+    {% include 'shop/navbar.html' %}
+
+    <div class="checkout-page">
+        <div class="checkout-container">
+        <h1 class="checkout-title">Финализиране на поръчката</h1>
+
+        <!-- 1) добавяме method и action -->
+        <form id="checkout-form"
+        class="checkout-form"
+            method="post"
+            action="{% url 'checkout_submit' %}">
+        {% csrf_token %}
+
+        <!-- Име и телефон -->
+        <div class="form-row">
+            <div class="form-group">
+                <label class="form-label">Име и фамилия <span class="required">*</span></label>
+                <input type="text" name="shipping_name" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Телефон <span class="required">*</span></label>
+                <input type="tel" name="shipping_phone" class="form-input" required>
+            </div>
+        </div>
+
+        <!-- Адрес и град -->
+        <div class="form-row address">
+            <div class="form-group">
+                <label class="form-label">Адрес <span class="required">*</span></label>
+                <input type="text" name="shipping_address" class="form-input" required>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Град <span class="required">*</span></label>
+                <input type="text" name="shipping_city" class="form-input" required>
+            </div>
+        </div>
+
+        <!-- Пощенски код и държава -->
+        <div class="form-row">
+            <div class="form-group small">
+                <label class="form-label">Пощенски код</label>
+                <input type="text" name="shipping_postal_code" class="form-input small">
+            </div>
+            <div class="form-group">
+                <label class="form-label">Държава <span class="required">*</span></label>
+                <input type="text" name="shipping_country"
+                    class="form-input" value="България" required>
+            </div>
+        </div>
+
+        <!-- 2) скрито поле за метода -->
+        <input type="hidden" name="payment_method" id="paymentMethod" value="cod">
+
+        <!-- Плащане -->
+        <div class="payment-section">
+            <button type="button"
+                class="payment-btn selected"
+                data-method="cod">
+                Наложен платеж
+            </button>
+            <button type="button"
+                class="payment-btn"
+                data-method="stripe">
+                Плащане с карта
+            </button>
+        </div>
+
+        <!-- 3) submit бутон -->
+        <div style="margin-top:20px; text-align:center;">
+            <button type="submit" class="checkout-button">
+                Завърши поръчката
+            </button>
+        </div>
+        </form>
+    </div>
+    </div>
+
+
+<script>
+  const form          = document.getElementById('checkout-form');
+  const methodInput   = document.getElementById('paymentMethod');
+  const codBtn        = document.querySelector('.payment-btn[data-method="cod"]');
+  const stripeBtn     = document.querySelector('.payment-btn[data-method="stripe"]');
+  const submitButton  = document.querySelector('.checkout-button');
+
+  // URL-та
+  const codAction     = "{% url 'checkout_submit' %}";
+  const stripeAction  = "{% url 'checkout_submit' %}";
+
+  // Преминаване между методите
+  [codBtn, stripeBtn].forEach(btn => {
+    btn.addEventListener('click', () => {
+      // маркираме избрания
+      document.querySelectorAll('.payment-btn')
+              .forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+
+      // сетваме скритото поле
+      methodInput.value = btn.dataset.method;
+
+      // и action на формата
+      form.action = btn.dataset.method === 'stripe'
+                    ? stripeAction
+                    : codAction;
+    });
+  });
+
+  // При зареждане по подразбиране е COD
+  form.action = codAction;
+
+  // Ако искаш — можеш да предотвратиш двойно изпращане,
+  // но с промяната на form.action е достатъчно.
+</script>
+
+</body>
+</html>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Моята количка | PCZone</title>
+    <link rel="stylesheet" href="{% static 'shop/cart.css' %}">
+    <style>
+        .my-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100%);
+            background: #22c55e;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            opacity: 0;
+            transition: all 0.3s ease;
+            z-index: 1000;
+            font-family: Arial, sans-serif;
+        }
+        .my-toast.error {
+            background: #dc2626;
+        }
+        .my-toast.visible {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    {% include 'shop/navbar.html' %}
+
+    <div class="cart-container">
+        <div class="cart-header">
+            <h1 class="cart-title">🛒 Моята количка</h1>
+        </div>
+
+        <div class="cart-content">
+            {% if items %}
+                <div class="cart-items active">
+                    {% for item in items %}
+                        <div class="cart-item">
+                            <div class="item-image">
+                                {% if item.product.image %}
+                                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                                {% else %}
+                                    <span>📦</span>
+                                {% endif %}
+                            </div>
+                            <div class="item-details">
+                                <div class="item-name">{{ item.product.name }}</div>
+                                <div class="item-specs">
+                                    {% if item.product.cpu_socket %}
+                                        <span class="spec-tag">{{ item.product.cpu_socket }}</span>
+                                    {% endif %}
+                                    {% for mt in item.product.memory_types.all %}
+                                        <span class="spec-tag">{{ mt.name }}</span>
+                                    {% endfor %}
+                                    {% if item.product.chipset %}
+                                        <span class="spec-tag">{{ item.product.chipset }}</span>
+                                    {% endif %}
+                                </div>
+                                <div class="item-price">{{ item.product.price }} лв.</div>
+                                <div class="quantity-controls">
+                                    <button type="button" class="qty-btn minus-btn" data-item-id="{{ item.id }}">−</button>
+                                    <input type="number" class="qty-input" id="qty-{{ item.id }}"
+                                        value="{{ item.quantity }}" min="1" readonly>
+                                    <button type="button" class="qty-btn plus-btn" data-item-id="{{ item.id }}">+</button>
+                                    <a href="{% url 'remove_from_cart' item.id %}" class="remove-btn">Премахни</a>
+                                </div>
+                                <div class="item-subtotal" id="subtotal-{{ item.id }}">
+                                    {{ item.subtotal|floatformat:2 }} лв.
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+
+                    {# Ред за услуга сглобяване - САМО ако има всички компоненти #}
+                    {% if cart.assembly_required and has_full_configuration %}
+                        <div class="cart-item service-fee">
+                            <div class="item-image"><span>🔧</span></div>
+                            <div class="item-details">
+                                <div class="item-name">Професионално сглобяване и тестове</div>
+                                <div class="item-price">100.00 лв.</div>
+                            </div>
+                        </div>
+                    {% endif %}
+
+                    <div class="cart-summary">
+                        <div class="summary-row">
+                            <span>Продукти:</span>
+                            <span>{{ products_subtotal|floatformat:2 }} лв.</span>
+                        </div>
+                        {% if cart.assembly_required and has_full_configuration %}
+                        <div class="summary-row">
+                            <span>Сглобяване:</span>
+                            <span>100.00 лв.</span>
+                        </div>
+                        {% endif %}
+                        <div class="summary-row total">
+                            <span>Общо:</span>
+                            <span id="cart-total">{{ cart.total_price|floatformat:2 }} лв.</span>
+                        </div>
+                    </div>
+
+                    <div class="checkout-section">
+                        <a href="{% url 'home' %}" class="btn btn-secondary">Продължи пазаруването</a>
+                        <a href="{% url 'checkout' %}" class="btn btn-success">Приключване на поръчката</a>
+                    </div>
+                </div>
+            {% else %}
+                <div class="empty-cart" id="emptyCart">
+                    <div class="empty-cart-icon">🛒</div>
+                    <div class="empty-cart-message">Няма продукти в количката</div>
+                    <a href="{% url 'home' %}" class="btn btn-primary">Към начална страница</a>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        // Взимаме CSRF токена
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        // Функция за показване на toast съобщения
+        function showToast(message, isError) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.className = 'my-toast' + (isError ? ' error' : '');
+            document.body.appendChild(toast);
+            setTimeout(() => toast.classList.add('visible'), 50);
+            setTimeout(() => {
+                toast.classList.remove('visible');
+                setTimeout(() => toast.remove(), 300);
+            }, 2500);
+        }
+
+        // Функция за обновяване на количеството
+        function updateQuantity(itemId, change) {
+            const input = document.getElementById('qty-' + itemId);
+            const newQty = Math.max(1, parseInt(input.value) + change);
+            fetch(`/cart/update/${itemId}/`, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ quantity: newQty })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    // Презареждаме страницата, за да се отрази промяната в услугата
+                    window.location.reload();
+                } else {
+                    showToast(data.error || 'Грешка при промяна на количество', true);
+                }
+            })
+            .catch(() => showToast('Неуспешна промяна на количеството', true));
+        }
+
+        // Event listeners за бутоните
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.plus-btn').forEach(btn =>
+                btn.addEventListener('click', () =>
+                    updateQuantity(btn.dataset.itemId, 1)
+                )
+            );
+            document.querySelectorAll('.minus-btn').forEach(btn =>
+                btn.addEventListener('click', () =>
+                    updateQuantity(btn.dataset.itemId, -1)
+                )
+            );
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <title>Начало | PCZone</title>
+    <link rel="stylesheet" href="{% static 'shop/home.css' %}">
+    <style>
+    /* Recommended Products Section - Modern Design */
+    .recommended-products-section {
+        background: linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 100%);
+        padding: 40px 0;
+        margin-top: 50px;
+        position: relative;
+    }
+
+    .recommended-products-section .section-header {
+        background: linear-gradient(45deg, #00d4ff, #0099cc);
+        padding: 20px 0;
+        text-align: center;
+        margin-bottom: 30px;
+    }
+
+    .recommended-products-section .section-title {
+        font-size: 32px;
+        color: white;
+        margin-bottom: 10px;
+        position: relative;
+        display: inline-block;
+        text-transform: uppercase;
+    }
+
+    .recommended-products-section .section-title::after {
+        content: '';
+        position: absolute;
+        bottom: -5px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 80px;
+        height: 3px;
+        background: white;
+        border-radius: 2px;
+    }
+
+    .recommended-products-section .carousel-container {
+        position: relative;
+        max-width: 1400px;
+        margin: 0 auto;
+        padding: 0 60px;
+    }
+
+    .recommended-products-section .products-carousel {
+        display: flex;
+        gap: 25px;
+        overflow-x: auto;
+        scroll-behavior: smooth;
+        padding: 10px 0 20px;
+        scrollbar-width: thin;
+        scrollbar-color: #00d4ff rgba(255, 255, 255, 0.1);
+    }
+
+    .recommended-products-section .products-carousel::-webkit-scrollbar {
+        height: 8px;
+    }
+
+    .recommended-products-section .products-carousel::-webkit-scrollbar-track {
+        background: rgba(255, 255, 255, 0.1);
+        border-radius: 10px;
+    }
+
+    .recommended-products-section .products-carousel::-webkit-scrollbar-thumb {
+        background: linear-gradient(45deg, #00d4ff, #0099cc);
+        border-radius: 10px;
+    }
+
+    .recommended-products-section .product-card {
+        min-width: 280px;
+        background: rgba(255, 255, 255, 0.05);
+        border-radius: 15px;
+        overflow: hidden;
+        transition: all 0.3s ease;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        display: flex;
+        flex-direction: column;
+        animation: slideIn 0.5s ease forwards;
+    }
+
+    .recommended-products-section .product-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+        border-color: rgba(0, 212, 255, 0.5);
+    }
+
+    .recommended-products-section .product-card img {
+        width: 100%;
+        height: 180px;
+        object-fit: contain;
+        object-position: center;
+        background: white;
+        padding: 10px;
+    }
+
+    .recommended-products-section .product-info {
+        padding: 15px 20px 20px;
+        display: flex;
+        flex-direction: column;
+        flex-grow: 1;
+        justify-content: space-between;
+        min-height: 120px;
+        flex-grow: 1;
+    }
+
+    .recommended-products-section .product-brand {
+        font-size: 14px;
+        color: #aaa;
+        margin-bottom: 5px;
+    }
+
+    .recommended-products-section .product-name {
+        font-size: 16px;
+        font-weight: 600;
+        color: #ffffff;
+        margin-bottom: 12px;
+        line-height: 1.4;
+    }
+
+    .recommended-products-section .product-price {
+        font-size: 22px;
+        font-weight: bold;
+        color: #00ff88;
+        margin-bottom: 15px;
+    }
+
+    .recommended-products-section .product-badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        margin-bottom: 10px;
+    }
+
+    .recommended-products-section .badge {
+        font-size: 10px;
+        padding: 3px 6px;
+        border-radius: 4px;
+        background: rgba(0, 212, 255, 0.2);
+        color: #00d4ff;
+    }
+
+    .recommended-products-section .action-btn {
+        width: 100%;
+        background: linear-gradient(45deg, #00d4ff, #0099cc);
+        border: none;
+        color: white;
+        padding: 12px 16px;
+        border-radius: 8px;
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.3s ease;
+        text-decoration: none;
+        text-align: center;
+        display: block;
+        margin-top: auto;
+    }
+
+    .recommended-products-section .action-btn:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 5px 15px rgba(0, 212, 255, 0.4);
+    }
+
+    .recommended-products-section .carousel-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        background: rgba(0, 212, 255, 0.8);
+        border: none;
+        color: white;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        transition: all 0.3s ease;
+        z-index: 10;
+        opacity: 1 !important;
+    }
+
+    .recommended-products-section .carousel-nav.prev {
+        left: 10px;
+    }
+
+    .recommended-products-section .carousel-nav.next {
+        right: 10px;
+    }
+
+    .recommended-products-section .carousel-nav:hover {
+        background: rgba(0, 212, 255, 1);
+        transform: translateY(-50%) scale(1.1);
+    }
+
+    @keyframes slideIn {
+        from {
+            opacity: 0;
+            transform: translateX(50px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+
+    /* Responsive Design */
+    @media (max-width: 768px) {
+        .recommended-products-section .product-card {
+            min-width: 250px;
+        }
+        
+        .recommended-products-section .carousel-nav {
+            display: none;
+        }
+    }
+
+    @media (max-width: 480px) {
+        .recommended-products-section .product-card {
+            min-width: 220px;
+            height: 350px;
+        }
+        
+        .recommended-products-section .product-card img {
+            height: 150px;
+        }
+        
+        .recommended-products-section .carousel-container {
+            padding: 0 15px;
+        }
+    }
+
+    .my-toast {
+        position: fixed;
+        bottom: 20px;
+        left: 50%;
+        transform: translateX(-50%) translateY(100%);
+        background: #22c55e;
+        color: white;
+        padding: 10px 20px;
+        border-radius: 8px;
+        opacity: 0;
+        transition: all 0.3s ease;
+        z-index: 1000;
+        font-family: Arial, sans-serif;
+    }
+    
+    .my-toast.error {
+        background: #dc2626;
+    }
+    
+    .my-toast.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+    }
+
+    .product-card-link {
+        display: block;
+        text-decoration: none;
+        color: inherit;
+    }
+    
+
+    /* Recommended Carousel Wrapper */
+.recommended-carousel-wrapper {
+    position: relative;
+    max-width: 1400px;
+    margin: 0 auto;
+    padding: 0 50px;
+}
+
+.recommended-carousel {
+    display: flex;
+    gap: 25px;
+    overflow-x: auto;
+    scroll-behavior: smooth;
+    padding: 20px 10px;
+    scrollbar-width: none; /* Hide scrollbar for Firefox */
+}
+
+.recommended-carousel::-webkit-scrollbar {
+    display: none; /* Hide scrollbar for Chrome/Safari */
+}
+
+.recommended-arrow-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(0, 212, 255, 0.8);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 44px;
+    height: 44px;
+    font-size: 20px;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.recommended-arrow-btn:hover {
+    background: rgba(0, 212, 255, 1);
+    transform: translateY(-50%) scale(1.1);
+}
+
+.recommended-left-arrow {
+    left: 0;
+}
+
+.recommended-right-arrow {
+    right: 0;
+}
+
+@media (max-width: 768px) {
+    .recommended-carousel-wrapper {
+        padding: 0 30px;
+    }
+    .recommended-arrow-btn {
+        width: 35px;
+        height: 35px;
+        font-size: 18px;
+    }
+}
+
+    </style>
+</head>
+<body>
+    {% include 'shop/navbar.html' %}
+
+<div class="home-content">
+    <div class="left-placeholder">
+        <!-- Можеш тук да добавиш меню или текст по-късно -->
+    </div>
+    <!-- ВАЖНО: извън .slider -->
+    {% for banner in banners %}
+        <input type="radio" name="slider" id="slide{{ forloop.counter }}" {% if forloop.first %}checked{% endif %}>
+    {% endfor %}
+
+    <div class="slider">
+        <div class="slides">
+            {% for banner in banners %}
+                <div class="slide">
+                    <img src="{{ banner.image.url }}" alt="{{ banner.title }}">
+                </div>
+            {% endfor %}
+        </div>
+
+        <div class="navigation">
+            {% for banner in banners %}
+                <label for="slide{{ forloop.counter }}"></label>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    let counter = 1;
+    const totalSlides = Number("{{ banners|length }}");
+    const intervalTime = 4000;
+
+    function showSlide(index) {
+        const radio = document.getElementById("slide" + index);
+        if (radio) {
+            radio.checked = true;
+        }
+    }
+    // ⏱️ Автоматичен слайдър
+    setInterval(() => {
+        counter++;
+        if (counter > totalSlides) {
+            counter = 1;
+        }
+        showSlide(counter);
+    }, intervalTime);
+    // 🎯 Слушаме кликовете на radio бутоните
+    for (let i = 1; i <= totalSlides; i++) {
+        const radio = document.getElementById("slide" + i);
+        if (radio) {
+            radio.addEventListener("click", () => {
+                counter = i; // 🔄 Обновяваме counter според избрания radio
+            });
+        }
+    }
+});
+</script>
+
+<!-- Recommended Products Carousel -->
+<section class="recommended-products-section">
+    <div class="section-header">
+        <h2 class="section-title">Препоръчани продукти</h2>
+    </div>
+    
+    <div class="recommended-carousel-wrapper">
+        <button class="recommended-arrow-btn recommended-left-arrow" onclick="scrollRecommendedLeft()">
+            ‹
+        </button>
+        
+        <div class="recommended-carousel" id="recommendedCarousel">
+            {% for item in top_products %}
+            <div class="product-card">
+                <a href="{% url 'product_detail' item.product.id %}" class="product-card-link">
+                    <img src="{{ item.product.image.url }}" alt="{{ item.product.name }}">
+                    <div class="product-info">
+                        <div class="product-brand">{{ item.product.brand }}</div>
+                        <h3 class="product-name">{{ item.product.name }}</h3>
+                        <div class="product-badges">
+                            {% if item.product.cpu_socket %}
+                                <span class="badge badge-socket">{{ item.product.cpu_socket }}</span>
+                            {% endif %}
+                            {% for mt in item.product.memory_types.all %}
+                                <span class="badge badge-memory">{{ mt.name }}</span>
+                            {% endfor %}
+                            {% if item.product.chipset %}
+                                <span class="badge badge-chipset">{{ item.product.chipset }}</span>
+                            {% endif %}
+                        </div>
+                        <div class="product-price">{{ item.product.price }} лв.</div>
+                    </div>
+                </a>
+                <button class="action-btn js-add-to-cart"
+                        data-product-id="{{ item.product.id }}">
+                    Купи сега
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <button class="recommended-arrow-btn recommended-right-arrow" onclick="scrollRecommendedRight()">
+            ›
+        </button>
+    </div>
+</section>
+
+<script>
+// Recommended Products Carousel
+function scrollRecommendedLeft() {
+    const carousel = document.getElementById('recommendedCarousel');
+    const card = carousel.querySelector('.product-card');
+    const cardWidth = card.offsetWidth + 25; // 25px е gap-а между картите
+    carousel.scrollBy({ left: -cardWidth * 2, behavior: 'smooth' });
+}
+
+function scrollRecommendedRight() {
+    const carousel = document.getElementById('recommendedCarousel');
+    const card = carousel.querySelector('.product-card');
+    const cardWidth = card.offsetWidth + 25; // 25px е gap-а между картите
+    carousel.scrollBy({ left: cardWidth * 2, behavior: 'smooth' });
+}
+
+// Инициализация на бутоните при зареждане и ресайз
+function updateRecommendedArrows() {
+    const carousel = document.getElementById('recommendedCarousel');
+    const leftBtn = document.querySelector('.recommended-left-arrow');
+    const rightBtn = document.querySelector('.recommended-right-arrow');
+    
+    // Показваме/скриваме бутоните според позицията на скрола
+    leftBtn.style.display = carousel.scrollLeft <= 10 ? 'none' : 'flex';
+    rightBtn.style.display = carousel.scrollLeft >= (carousel.scrollWidth - carousel.clientWidth - 10) ? 'none' : 'flex';
+}
+
+// Проверяваме дали има достатъчно карти за скрол
+document.addEventListener('DOMContentLoaded', function() {
+    const carousel = document.getElementById('recommendedCarousel');
+    if (carousel) {
+        updateRecommendedArrows();
+        
+        // Слушаме скрол събития за обновяване на бутоните
+        carousel.addEventListener('scroll', updateRecommendedArrows);
+    }
+});
+
+// Обновяваме бутоните при промяна на размера на екрана
+window.addEventListener('resize', updateRecommendedArrows);
+</script>
+<script>
+// Взимаме CSRF токена
+const csrfToken = document
+    .querySelector('meta[name="csrf-token"]')
+    .getAttribute('content');
+
+// Функция за показване на toast
+function showToast(message, isError = false) {
+    const toast = document.createElement('div');
+    toast.textContent = message;
+    toast.className = 'my-toast' + (isError ? ' error' : '');
+    document.body.append(toast);
+    // малко закъснение за анимация
+    setTimeout(() => toast.classList.add('visible'), 50);
+    // махаме го след 2.5 сек и анимираме изчезване
+    setTimeout(() => {
+        toast.classList.remove('visible');
+        setTimeout(() => toast.remove(), 300);
+    }, 2500);
+}
+
+// Купи сега (TopProducts carousel)
+document.querySelectorAll('.js-add-to-cart').forEach(btn => {
+    btn.addEventListener('click', async e => {
+        e.preventDefault();
+        e.stopPropagation(); // Предотвратяваме преминаването към линка
+        const productId = btn.dataset.productId;
+        const url = `{% url 'add_to_cart' 0 %}`.replace('/0/', `/${productId}/`);
+
+        try {
+            const resp = await fetch(url, {
+                method: 'POST',
+                credentials: 'same-origin',
+                headers: {
+                    'X-CSRFToken': csrfToken,
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            });
+            const data = await resp.json();
+            if (data.success) {
+                // обновяваме брояча в navbar (ако имаш елемент с id="cart-count")
+                const counter = document.getElementById('cart-count');
+                if (counter) counter.textContent = data.cart_item_count;
+                showToast('Продуктът беше добавен в количката!');
+            } else {
+                showToast(data.error || 'Грешка при добавяне', true);
+            }
+        } catch (err) {
+            console.error(err);
+            showToast('Неуспешно добавяне в количката.', true);
+        }
+    });
+});
+
+// Кнопки + / – в страницата на количката
+async function updateQuantity(itemId, change) {
+    const input = document.getElementById('qty' + itemId);
+    const newQty = Math.max(1, parseInt(input.value) + change);
+    const url = `/cart/update/${itemId}/`;
+    try {
+        const resp = await fetch(url, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'X-CSRFToken': csrfToken,
+                'X-Requested-With': 'XMLHttpRequest',
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ quantity: newQty })
+        });
+        const data = await resp.json();
+        if (data.success) {
+            input.value = data.new_quantity;
+            document.getElementById(`subtotal${itemId}`).textContent = data.subtotal + ' лв.';
+            document.getElementById('cart-total').textContent = data.cart_total + ' лв.';
+        } else {
+            showToast(data.error || 'Грешка при промяна на количество', true);
+        }
+    } catch (err) {
+        console.error(err);
+        showToast('Неуспешна промяна на количеството', true);
+    } 
+}
+
+function removeItem(itemId) {
+    // аналогично можеш да викаш AJAX за /cart/remove/ или просто да презаредиш
+    window.location.href = `{% url 'remove_from_cart' 0 %}`.replace('/0/', `/${itemId}/`);
+}
+</script>
+</body>
+</html>

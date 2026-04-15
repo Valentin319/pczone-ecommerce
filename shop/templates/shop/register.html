@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <title>Регистрация</title>
+    <link rel="stylesheet" href="{% static 'shop/styles.css' %}">
+</head>
+<body>
+<div class="form-container">
+    <h1>Регистрация</h1>
+
+<form method="POST">
+    {% csrf_token %}
+
+    <label for="{{ form.username.id_for_label }}">Потребителско име:</label>
+    {{ form.username }}
+    {% if form.username.errors %}
+        <p class="error">{{ form.username.errors.0 }}</p>
+    {% endif %}
+
+    <label for="{{ form.email.id_for_label }}">Имейл:</label>
+    {{ form.email }}
+    {% if form.email.errors %}
+        <p class="error">{{ form.email.errors.0 }}</p>
+    {% endif %}
+
+    <label for="{{ form.password1.id_for_label }}">Парола:</label>
+    {{ form.password1 }}
+    {% if form.password1.errors %}
+        <p class="error">{{ form.password1.errors.0 }}</p>
+    {% endif %}
+
+    <label for="{{ form.password2.id_for_label }}">Потвърди паролата:</label>
+    {{ form.password2 }}
+    {% if form.password2.errors %}
+        <p class="error">{{ form.password2.errors.0 }}</p>
+    {% endif %}
+
+    <button type="submit">Регистрирай се</button>
+</div>
+</form>
+</body>
+</html>

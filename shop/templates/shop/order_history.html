@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Моите поръчки</title>
+  <link rel="stylesheet" href="{% static 'shop/order_history.css' %}">
+</head>
+<body>
+  {% include 'shop/navbar.html' %}
+
+  <main class="container">
+    <h1>Моите поръчки</h1>
+
+    {% if orders %}
+      <table class="orders-table">
+        <thead>
+          <tr>
+            <th>Номер</th>
+            <th>Дата</th>
+            <th>Общо (лв.)</th>
+            <th>Статус</th>
+            <th>Действие</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for order in orders %}
+            <tr>
+              <td>{{ order.order_number }}</td>
+              <td>{{ order.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ order.total_amount|floatformat:2 }}</td>
+              <td>{{ order.get_status_display }}</td>
+              <td>
+                <a href="{% url 'order_detail' order_number=order.order_number %}">
+                  Преглед
+                </a>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p>Все още нямате направени поръчки.</p>
+    {% endif %}
+  </main>
+</body>
+</html>

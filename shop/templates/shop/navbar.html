@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <title>PCZone</title>
+    <link rel="stylesheet" href="{% static 'shop/navbar.css' %}">
+    <style>
+        /* Стилове за "Моят профил" линк (когато потребителят НЕ е логнат) */
+        .btn-login {
+            text-decoration: none;
+            color: #ffffff !important;
+            font-weight: 600;
+            padding: 12px 16px;
+            border-radius: 8px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: transparent;
+            border: none;
+            outline: none;
+            box-sizing: border-box;
+            /* Принудително задаване на цвета във всички състояния */
+            -webkit-text-fill-color: #ffffff;
+            -moz-text-fill-color: #ffffff;
+        }
+
+        .btn-login:hover {
+            color: #ff00cc !important;
+            background: rgba(255, 0, 204, 0.05);
+            -webkit-text-fill-color: #ff00cc;
+            -moz-text-fill-color: #ff00cc;
+        }
+
+        .btn-login:visited {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff;
+            -moz-text-fill-color: #ffffff;
+        }
+
+        .btn-login:active {
+            color: #ff00cc !important;
+            -webkit-text-fill-color: #ff00cc;
+            -moz-text-fill-color: #ff00cc;
+        }
+
+        .btn-login:focus {
+            color: #ffffff !important;
+            -webkit-text-fill-color: #ffffff;
+            -moz-text-fill-color: #ffffff;
+            outline: none;
+        }
+
+        /* Стилове за аватар иконката (когато потребителят Е логнат) */
+        .avatar-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid rgba(0, 224, 255, 0.3);
+            transition: all 0.3s ease;
+            filter: brightness(0) invert(1);
+            background: rgba(0, 224, 255, 0.1);
+            padding: 4px;
+        }
+
+        .avatar-icon:hover {
+            border-color: rgba(0, 224, 255, 0.6);
+            transform: scale(1.1);
+            box-shadow: 0 0 15px rgba(0, 224, 255, 0.3);
+        }
+
+        /* Подобрения за профилното dropdown меню */
+        .profile-dropdown .dropdown-trigger {
+            padding: 8px;
+            border-radius: 50%;
+            background: rgba(0, 224, 255, 0.05);
+            transition: all 0.3s ease;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .profile-dropdown .dropdown-trigger:hover {
+            background: rgba(0, 224, 255, 0.15);
+        }
+
+        .profile-dropdown .dropdown-trigger:visited {
+            color: inherit;
+        }
+
+        /* Допълнителни стилове за консистентност във всички браузъри */
+        .profile-dropdown .dropdown-trigger,
+        .btn-login {
+            -webkit-appearance: none;
+            -moz-appearance: none;
+            appearance: none;
+        }
+
+        /* Responsive подобрения */
+        @media (max-width: 768px) {
+            .btn-login {
+                padding: 10px 16px;
+                font-size: 13px;
+            }
+            
+            .avatar-icon {
+                width: 28px;
+                height: 28px;
+            }
+        }
+
+        /* Специфични фиксове за Firefox */
+        @-moz-document url-prefix() {
+            .btn-login {
+                color: #ffffff !important;
+                -moz-text-fill-color: #ffffff !important;
+            }
+            
+            .btn-login:hover {
+                color: #ff00cc !important;
+                -moz-text-fill-color: #ff00cc !important;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">
+            <a href="/" class="logo-gradient">
+                <span class="logo-pc">PC</span><span class="logo-zone">Zone</span>
+            </a>
+        </div>
+
+        <!-- Навигационни линкове за продукти и конфигуратор -->
+        <ul class="nav-links">
+            <li class="dropdown">
+                <a href="#">Продукти</a>
+                <ul class="dropdown-content">
+                    {% for cat in categories %}
+                        <li>
+                            <a href="{% url 'products_by_category' cat.slug %}">
+                                {{ cat.name }}
+                            </a>
+                        </li>
+                    {% empty %}
+                        <li><span>В момента няма категории</span></li>
+                    {% endfor %}
+                </ul>
+            </li>
+            <li><a href="{% url 'configurator' %}">Конфигуратор</a></li>
+        </ul>
+
+        <!-- Search форма -->
+        <div class="search-container">
+            <form method="GET" action="{% url 'search' %}" class="search-form">
+                <input
+                    type="text"
+                    name="q"
+                    class="search-input"
+                    placeholder="Търсене..."
+                    value="{{ request.GET.q }}"
+                    aria-label="Търсене"
+                />
+            </form>
+        </div>
+
+        <!-- Икона на количка -->
+        <a href="{% url 'cart_view' %}" class="cart-icon">
+            <img src="{% static 'images/trolley-cart.png' %}" alt="Количка">
+        </a>
+
+        <!-- РАЗЛИЧНО ПОВЕДЕНИЕ: ако НЕ е логнат – показваме „Моят профил“; ако е – показваме аватарка и падащо меню -->
+        {% if request.user.is_authenticated %}
+            <!-- Секцията за логнат потребител -->
+            <div class="dropdown profile-dropdown">
+                <!-- Това е аватар-иконка. Качи си някаква статична картинка в static/images/user-icon.png (напр. generic avatar) -->
+                <a href="#" class="dropdown-trigger">
+                    <img
+                        src="{% static 'images/user.png' %}"
+                        alt="Профил"
+                        class="avatar-icon"
+                        title="Профил"
+                    />
+                </a>
+                <ul class="dropdown-content profile-menu">
+                    <!-- Ако имаш отделна страница за поръчки, замени '#' с правилния URL -->
+                    <li><a href="{% url 'order_history' %}">Поръчки</a></li>
+                    <!-- Линк към Django logout view (трябва да дефинираш URL с name='logout') -->
+                    <li><a href="{% url 'logout' %}" class="logout-btn">Изход</a></li>
+                </ul>
+            </div>
+        {% else %}
+            <!-- Ако НЕ е логнат – показваме линк „Моят профил“, който води към login -->
+            <a href="{% url 'login' %}" class="btn-login">Моят профил</a>
+        {% endif %}
+    </nav>
+</body>
+</html>

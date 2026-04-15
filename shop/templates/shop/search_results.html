@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="bg">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Резултати от търсенето | PCZone</title>
+
+    {# Зареждаме главния CSS за търсачката #}
+    <link rel="stylesheet" href="{% static 'shop/search_results.css' %}">
+
+    {# Зареждаме и промоционалните стилове (с .promo-badge, .original-price, .current-price) #}
+    <link rel="stylesheet" href="{% static 'shop/promotions.css' %}">
+
+    <meta name="csrf-token" content="{{ csrf_token }}">
+    <style>
+        .no-results-section {
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 30px;
+            background: #2a2a2a;
+            border-radius: 10px;
+            border: 1px solid #3a3a3a;
+        }
+
+        .no-results-message {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .no-results-message h3 {
+            color: #f8f9fa;
+            margin-bottom: 15px;
+        }
+
+        .no-results-message p {
+            color: #aaaaaa;
+        }
+
+        .product-request-form {
+            background: #333;
+            padding: 25px;
+            border-radius: 8px;
+        }
+
+        .product-request-form h4 {
+            color: #4a90e2;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #e0e0e0;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px;
+            background: #444;
+            border: 1px solid #555;
+            border-radius: 5px;
+            color: #fff;
+            font-family: inherit;
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .submit-btn {
+            background: linear-gradient(90deg, #4a90e2, #357abd);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            display: block;
+            width: 100%;
+            transition: all 0.3s;
+        }
+
+        .submit-btn:hover {
+            background: linear-gradient(90deg, #357abd, #2968a3);
+        }
+        
+        .my-toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4CAF50;
+            color: white;
+            padding: 12px 24px;
+            border-radius: 4px;
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        .my-toast.visible {
+            opacity: 1;
+        }
+        .my-toast.error {
+            background: #f44336;
+        }
+
+        .product-card-link {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        .product-card-link:hover .product-card {
+            border-color: #888;
+        }
+    </style>
+</head>
+<body>
+    <!-- Навигационен бар (не пипай) -->
+    {% include 'shop/navbar.html' %}
+
+    <main class="search-results">
+        <div class="results-header">
+            <h1>Резултати от търсенето</h1>
+            {% if query %}
+                <p>Търсихте за: <span class="search-query">{{ query }}</span></p>
+                <p>Намерени продукти: {{ products.count }}</p>
+            {% endif %}
+        </div>
+
+        {% if products %}
+            <!-- Контейнерът с grid-а за продукти -->
+            <div class="products-grid">
+                {% for product in products %}
+                    {# Всяка карта трябва да има position: relative, за да може .promo-badge да се позиционира #}
+                    <div style="position: relative;">
+                        {% if product.is_promotion %}
+                            <div class="promo-badge">-{{ product.discount_percent }}%</div>
+                        {% endif %}
+
+                        <a href="{% url 'product_detail' product.id %}" class="product-card-link">
+                            <div class="product-card"
+                                data-product-id="{{ product.id }}"
+                                data-brand="{{ product.brand }}"
+                                data-price="{{ product.price }}">
+                                
+                                {% if product.image %}
+                                    <div class="product-image">
+                                        <img src="{{ product.image.url }}" alt="{{ product.name }}">
+                                    </div>
+                                {% else %}
+                                    <div class="product-image placeholder">
+                                        <span>Няма изображение</span>
+                                    </div>
+                                {% endif %}
+                                
+                                <div class="product-info">
+                                    <div class="product-brand">{{ product.brand }}</div>
+                                    <h3 class="product-name">{{ product.name }}</h3>
+
+                                    <div class="product-badges">
+                                        {% if product.cpu_socket %}
+                                            <span class="badge badge-socket">{{ product.cpu_socket }}</span>
+                                        {% endif %}
+                                        {% for mt in product.memory_types.all %}
+                                            <span class="badge badge-memory">{{ mt.name }}</span>
+                                        {% endfor %}
+                                        {% if product.chipset %}
+                                            <span class="badge badge-chipset">{{ product.chipset }}</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="product-price-container">
+                                        {% if product.is_promotion %}
+                                            <span class="original-price">
+                                                {{ product.original_price|floatformat:2 }} лв.
+                                            </span>
+                                        {% endif %}
+                                        <span class="current-price">
+                                            {{ product.price|floatformat:2 }} лв.
+                                        </span>
+                                    </div>
+
+                                    <div class="product-actions">
+                                        <button class="btn-primary js-add-to-cart"
+                                                data-product-id="{{ product.id }}">
+                                            Добави в количката
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            {% if query %}
+            <div class="no-results-section">
+                <div class="no-results-message">
+                    <h3>Няма намерени продукти за "<span class="search-query">{{ query }}</span>"</h3>
+                    <p>Искате ли да ни изпратите заявка за този продукт?</p>
+                </div>
+                
+                <div class="product-request-form">
+                    <h4>Заявка за продукт</h4>
+                    <form id="productRequestForm" method="POST" action="{% url 'product_request' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="searched_product" value="{{ query }}">
+                        
+                        <div class="form-group">
+                            <label for="name">Вашето име:</label>
+                            <input type="text" id="name" name="name" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="email">Вашият имейл:</label>
+                            <input type="email" id="email" name="email" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label for="message">Допълнителна информация:</label>
+                            <textarea id="message" name="message" rows="4"
+                                    placeholder="Опишете продукта, който търсите..."></textarea>
+                        </div>
+                        
+                        <button type="submit" class="submit-btn">Изпрати заявка</button>
+                    </form>
+                </div>
+            </div>
+            {% endif %}
+        {% endif %}
+    </main>
+
+    <!-- Скриптове за добавяне в количка (непроменени освен добавяне на e.stopPropagation) -->
+    <script>
+    document.addEventListener('DOMContentLoaded', async function() {
+        // CSRF токен
+        const csrfToken = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+
+        // Добавяне в количка
+        document.querySelectorAll('.js-add-to-cart').forEach(btn => {
+            btn.addEventListener('click', async e => {
+                e.preventDefault();
+                e.stopPropagation(); // предотвратява следването на линка, за да останем в същата форма
+
+                const productId = btn.dataset.productId;
+                const url = `/add-to-cart/${productId}/`;
+
+                try {
+                    const resp = await fetch(url, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    const data = await resp.json();
+                    
+                    if (data.success) {
+                        const counter = document.querySelector('.cart-count');
+                        if (counter) counter.textContent = data.cart_item_count;
+                        showToast('Продуктът беше добавен в количката!');
+                    } else {
+                        showToast(data.error || 'Грешка при добавяне', true);
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('Неуспешно добавяне в количката.', true);
+                }
+            });
+        });
+
+        // Функция за toast съобщения
+        function showToast(message, isError = false) {
+            const toast = document.createElement('div');
+            toast.textContent = message;
+            toast.className = 'my-toast' + (isError ? ' error' : '');
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.classList.add('visible');
+                setTimeout(() => {
+                    toast.remove();
+                }, 3000);
+            }, 100);
+        }
+    });
+    </script>
+</body>
+</html>
